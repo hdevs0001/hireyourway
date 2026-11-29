@@ -1,4 +1,4 @@
-import { ApiError } from "@/lib/error";
+import { ApiError } from "@/lib/error/files";
 import { applicationSchema } from "@/lib/validation/application.schema";
 
 export default function getApplicatonData(formData: FormData) {
@@ -6,7 +6,6 @@ export default function getApplicatonData(formData: FormData) {
     fullName: formData.get("fullName"),
     phoneNumber: formData.get("phoneNumber"),
     resumeFile: formData.get("resumeFile"),
-    parentOrigin: formData.get("parentOrigin"),
   };
 
   const result = applicationSchema.safeParse(rawData);
