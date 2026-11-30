@@ -67,16 +67,17 @@ model User {
 }
 
 model Company {
-  id          String      @id @default(dbgenerated("gen_random_uuid()::text"))
-  companyName String
-  email       String
-  address     String?
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-  user        User[]
-  widgets     Widget[]
-  candidates  Candidate[]
-  jobs        Job[]
+  id           String        @id @default(dbgenerated("gen_random_uuid()::text"))
+  companyName  String
+  email        String
+  address      String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  user         User[]
+  widgets      Widget[]
+  candidates   Candidate[]
+  jobs         Job[]
+  applications Application[]
 }
 
 model Widget {
@@ -85,26 +86,28 @@ model Widget {
   widgetName String?
 
   companyId      String
-  company        Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company        Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
   allowedDomains String[]
-  isActive       Boolean     @default(true)
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  isActive       Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
   Jobs           WidgetJob[]
+  applications   Application[]
 }
 
 // this is for the form that the user will fill 
 model Candidate {
-  id        String   @id @default(dbgenerated("gen_random_uuid()::text"))
-  companyId String
-  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  name      String
-  email     String
-  phone     String?
-  image     String?
-  googleSub String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String        @id @default(dbgenerated("gen_random_uuid()::text"))
+  companyId    String
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name         String
+  email        String
+  phone        String?
+  image        String?
+  googleSub    String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  applications Application[]
 
   @@unique([companyId, email])
 }
@@ -123,15 +126,48 @@ model WidgetJob {
 }
 
 model Job {
-  id          String      @id @default(dbgenerated("gen_random_uuid()::text"))
-  companyId   String
-  company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  title       String
-  description String
-  isActive    Boolean     @default(true)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-  widgetJobs  WidgetJob[]
+  id           String        @id @default(dbgenerated("gen_random_uuid()::text"))
+  companyId    String
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  title        String
+  description  String
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  widgetJobs   WidgetJob[]
+  applications Application[]
+}
+
+model Application {
+  id String @id @default(dbgenerated("gen_random_uuid()::text"))
+
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  widgetId String
+  widget   Widget @relation(fields: [widgetId], references: [id], onDelete: Restrict)
+
+  jobId String
+  job   Job    @relation(fields: [jobId], references: [id], onDelete: Restrict)
+
+  resumeUrl       String?
+  resumePublicUrl String?
+
+  candidateStatus CandidateStatusEnum @default(UNEVALUATED)
+  statusUpdatedAt DateTime            @default(now())
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  // Cooldown check: findFirst({ candidateId, jobId }) ordered by createdAt desc
+  @@index([candidateId, jobId, createdAt(sort: Desc)])
+  // Dashboard filters (the leading column also covers the plain FK lookups)
+  @@index([companyId, candidateStatus])
+  @@index([widgetId, candidateStatus])
+  @@index([jobId, candidateStatus])
+  @@index([candidateStatus, statusUpdatedAt])
 }
 
 enum CandidateStatusEnum {
