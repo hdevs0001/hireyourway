@@ -22,16 +22,14 @@ export async function POST(req: NextRequest) {
 
     // session.widgetId is the INTERNAL Widget.id
     const { candidateId, companyId, widgetId, jobId } = session;
-
-    const widget = await prisma.widget.findUnique({
-      where: { id: widgetId },
-      select: { isActive: true },
+    const widget = await prisma.widget.findFirst({
+      where: { widgetId, companyId }, // search the public ID, within this company
+      select: { id: true, isActive: true },
     });
 
     if (!widget || !widget.isActive) {
       throw new ApiError(404, "Widget no longer available");
     }
-
     const formData = await req.formData();
     const parsed = getApplicatonData(formData);
 
@@ -48,7 +46,7 @@ export async function POST(req: NextRequest) {
         data: {
           candidateId,
           companyId,
-          widgetId,
+          widgetId: widget.id,
           jobId,
           resumeUrl: upload.secure_url,
           resumePublicUrl: upload.url,
