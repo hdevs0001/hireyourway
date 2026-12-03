@@ -191,13 +191,13 @@ h1,h2,h3,h4 { font-family:var(--font-heading),sans-serif; letter-spacing:-.04em;
   --color-destructive: var(--destructive);
   --radius-sm: calc(var(--radius) * .6); --radius-md: calc(var(--radius) * .8); --radius-lg: var(--radius); --radius-xl: calc(var(--radius) * 1.4);
 }
-:root {
+/* :root {
   color-scheme: light;
   --background: #fbf8f3; --foreground: #17142b; --card: #fff; --card-foreground: #17142b;
   --primary: #5b4bff; --primary-foreground: #fff; --secondary: #ece9ff; --secondary-foreground: #5b4bff;
   --muted: #f7f4ef; --muted-foreground: #6b6880; --accent: #ff7a59; --accent-foreground: #17142b;
   --border: #e8e1d6; --input: #e8e1d6; --ring: #5b4bff; --destructive: #e5484d; --success: #22b07d; --radius: .75rem;
-}
+} */
 @layer base { * { @apply border-border; } body { @apply bg-background text-foreground; } button, a { -webkit-tap-highlight-color: transparent; } }
 .auth-layout { display:flex; height:100dvh; overflow:hidden; }
 .form-side { display:flex; flex:1 1 54%; flex-direction:column; min-width:0; min-height:0; background:var(--background); }
