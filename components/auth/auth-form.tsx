@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { dashboardSignIn } from "@/DashAuth/action";
 import {
   Field,
   FieldError,
@@ -41,14 +42,31 @@ async function onLogin(_values: LoginValues) {
 async function onSignup(_values: SignupValues) {
   return "Account creation is not connected yet.";
 }
-function onGoogleLogin() {
-  return "Google login is not connected yet.";
+// Starts the Google OAuth flow via the dashboard Auth.js instance.
+// On success the server action redirects the browser (to /dashboard), so the
+// returned message is only used when something goes wrong.
+async function onGoogleLogin(): Promise<string> {
+  try {
+    await dashboardSignIn();
+    return "";
+  } catch {
+    return "Could not start Google sign-in. Please try again.";
+  }
 }
 function onGithubLogin() {
   return "GitHub login is not connected yet.";
 }
 
 function SocialButtons({ notify }: { notify: (message: string) => void }) {
+  const [googleLoading, setGoogleLoading] = useState(false);
+  async function handleGoogle() {
+    setGoogleLoading(true);
+    const message = await onGoogleLogin();
+    if (message) {
+      notify(message);
+      setGoogleLoading(false);
+    }
+  }
   return (
     <>
       <div className="social-buttons">
@@ -56,11 +74,16 @@ function SocialButtons({ notify }: { notify: (message: string) => void }) {
           type="button"
           variant="outline"
           className="social-button"
-          onClick={() => notify(onGoogleLogin())}
+          disabled={googleLoading}
+          onClick={handleGoogle}
         >
-          <span className="google-icon" aria-hidden="true">
-            G
-          </span>
+          {googleLoading ? (
+            <LoaderCircle className="animate-spin" data-icon="inline-start" />
+          ) : (
+            <span className="google-icon" aria-hidden="true">
+              G
+            </span>
+          )}
           <span>
             <span className="social-prefix">Continue with </span>Google
           </span>
