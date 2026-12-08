@@ -2,12 +2,25 @@ import { auth } from "../../DashAuth/auth";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import LogoutButton from "../components/landingpage/logout";
+import { prisma } from "@/lib/prisma";
 
 async function DashboardContent() {
   const session = await auth();
 
   if (!session?.user) {
     redirect("/");
+  }
+
+  // No company yet -> finish onboarding first
+  const email = session.user.email?.trim().toLowerCase();
+  const user = email
+    ? await prisma.user.findUnique({
+        where: { email },
+        select: { companyId: true },
+      })
+    : null;
+  if (!user?.companyId) {
+    redirect("/onboarding");
   }
 
   return (
