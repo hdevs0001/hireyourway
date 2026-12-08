@@ -47,7 +47,7 @@ async function onSignup(_values: SignupValues) {
 // returned message is only used when something goes wrong.
 async function onGoogleLogin(): Promise<string> {
   try {
-    await dashboardSignIn();
+    await dashboardSignIn("/onboarding");
     return "";
   } catch {
     return "Could not start Google sign-in. Please try again.";
