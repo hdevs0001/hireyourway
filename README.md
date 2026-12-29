@@ -28,3 +28,4 @@ that all for now
 
 # 1. CREATE THE WIDGET FIRST 
 and the embedding 
+next is make the admin and hr working 
