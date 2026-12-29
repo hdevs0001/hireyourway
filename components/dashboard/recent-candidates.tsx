@@ -39,7 +39,7 @@ export function RecentCandidates({ items }: { items: RecentCandidate[] }) {
                 <div className="flex items-center gap-3">
                   <StatusBadge status={candidate.status} />
                   <span className="hidden text-xs text-[#6B6880] sm:inline">
-                    {formatRelative(candidate.createdAt)}
+                   {formatRelative(candidate.createdAt, new Date())}
                   </span>
                 </div>
               </li>
