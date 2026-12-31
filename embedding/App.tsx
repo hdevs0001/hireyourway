@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { EMBED_CLOSE, EMBED_SUBMITTED } from "../lib/embed/events";
+
+const APP_ORIGIN = new URL(import.meta.env.VITE_HIRE_YOUR_WAY).origin;
 
 interface AppProps {
   widgetId: string;
@@ -7,19 +10,25 @@ interface AppProps {
 export default function App({ widgetId }: AppProps) {
   const [open, setOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
     function handleMessage(event: MessageEvent) {
-      // Only accept messages from HireflowAI
-      if (event.origin !== import.meta.env.VITE_HIRE_YOUR_WAY) {
+      // Only our own iframe, on our own origin, about this widget.
+      if (
+        event.origin !== APP_ORIGIN ||
+        !iframeRef.current ||
+        event.source !== iframeRef.current.contentWindow
+      ) {
         return;
       }
 
-      if (event.data?.type === "HIRE_YOUR_WAY_CLOSE") {
+      if (event.data?.type === EMBED_CLOSE) {
         setOpen(false);
       }
 
-      if (event.data?.type === "HIRE_YOUR_WAY_SUBMITTED") {
+      if (event.data?.type === EMBED_SUBMITTED &&
+        event.data.widgetId === widgetId) {
         setSubmitted(true);
       }
     }
@@ -29,7 +38,7 @@ export default function App({ widgetId }: AppProps) {
     return () => {
       window.removeEventListener("message", handleMessage);
     };
-  }, []);
+  }, [widgetId]);
   function closeModal() {
     setOpen(false);
     setSubmitted(false); // reset for next time the candidate opens it again
@@ -162,8 +171,9 @@ export default function App({ widgetId }: AppProps) {
               </div>
             ) : (
               <iframe
+                ref={iframeRef}
                 title="HireYourWay Application Form"
-                src={`${import.meta.env.VITE_HIRE_YOUR_WAY}/embeddingwidget/job?widgetId=${encodeURIComponent(widgetId)}&parentOrigin=${encodeURIComponent(window.location.origin)}`}
+                src={`${APP_ORIGIN}/embeddingwidget/job?widgetId=${encodeURIComponent(widgetId)}&parentOrigin=${encodeURIComponent(window.location.origin)}`}
                 style={{ width: "100%", height: "100%", border: "none" }}
               />
             )}
