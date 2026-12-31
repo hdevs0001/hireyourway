@@ -1,5 +1,7 @@
 "use server";
 
+import { AuthError } from "next-auth";
+import { HR_PROVIDER } from "@/lib/auth/policy";
 import { auth, signIn, signOut } from "./auth";
 
 // Only allow same-site relative paths, so a client can't turn this action into
@@ -26,8 +28,22 @@ export async function dashboardSignIn(redirectTo: string = "/onboarding") {
   });
 }
 
-export async function dashboardSignOut() {
+// Returns instead of redirecting so the form can show a toast on failure.
+export async function hrSignIn(
+  email: string,
+  password: string,
+): Promise<{ ok: boolean }> {
+  try {
+    await signIn(HR_PROVIDER, { email, password, redirect: false });
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof AuthError) return { ok: false };
+    throw error;
+  }
+}
+
+export async function dashboardSignOut(redirectTo: string = "/") {
   await signOut({
-    redirectTo: "/",
+    redirectTo: safeRedirect(redirectTo, "/"),
   });
 }
