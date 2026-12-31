@@ -32,3 +32,35 @@ export function isAllowedOrigin(
   const normalized = normalizeOrigin(origin);
   return !!normalized && allowedOrigins(allowedDomains).includes(normalized);
 }
+
+export type ParsedDomain =
+  | { origin: string; error?: never }
+  | { origin?: never; error: string };
+
+/**
+ * Validates a domain an owner typed. Stricter than normalizeOrigin, which also
+ * has to read entries already stored in the database.
+ */
+export function parseDomainInput(value: string): ParsedDomain {
+  const trimmed = value.trim();
+  if (!trimmed) return { error: "Enter a domain." };
+  if (trimmed.includes("*")) {
+    return { error: "Wildcards are not supported. Add each domain separately." };
+  }
+  const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(trimmed)?.[1]?.toLowerCase();
+  if (scheme && scheme !== "http" && scheme !== "https") {
+    return { error: "Only http and https websites are supported." };
+  }
+  const invalid = { error: "Enter a valid domain, such as example.com." };
+  // Without "://", only "host" or "host:port", optionally followed by a path.
+  if (!scheme && !/^[^\s/:?#@]+(:\d+)?([/?#]|$)/.test(trimmed)) return invalid;
+  if (/\s|\\/.test(trimmed)) return invalid;
+
+  const origin = normalizeOrigin(trimmed);
+  if (!origin) return invalid;
+  const { hostname } = new URL(origin);
+  // Only what a browser can enforce in frame-ancestors: no IPv6 or underscores.
+  const usable =
+    hostname === "localhost" || /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(hostname);
+  return usable ? { origin } : invalid;
+}

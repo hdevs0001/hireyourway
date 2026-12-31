@@ -25,7 +25,7 @@ export default function TestWidget() {
       <div id="hireyourway-widget"></div>
 
       <Script
-        src="http://localhost:3000/index.global.js"
+        src="/widget.js"
         data-widget-id="8995ac32-7374-489e-a8fa-9b1b4b45b823"
       />
     </div>

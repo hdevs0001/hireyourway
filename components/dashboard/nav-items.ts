@@ -2,6 +2,7 @@ import {
   Briefcase,
   FileText,
   LayoutDashboard,
+  PanelsTopLeft,
   Settings,
   UserCog,
   Users,
@@ -20,6 +21,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Candidates', href: '/dashboard/candidates', icon: Users },
   { label: 'Resumes', href: '/dashboard/resumes', icon: FileText },
   { label: 'HR Team', href: '/dashboard/hr-team', icon: UserCog },
+  { label: 'Widgets', href: '/dashboard/widgets', icon: PanelsTopLeft },
   { label: 'Settings', href: '/dashboard/settings', icon: Settings },
 ]
 

@@ -136,3 +136,25 @@ export type UpdateJobPayload = Partial<CreateJobPayload & { isActive: boolean }>
 export interface ResumeUrlResponse {
   url: string
 }
+
+export interface WidgetRecord {
+  id: string
+  widgetId: string
+  widgetName: string | null
+  allowedDomains: string[]
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CreateWidgetPayload {
+  widgetName: string
+}
+
+export interface UpdateWidgetPayload {
+  widgetName?: string
+  isActive?: boolean
+  allowedDomains?: string[]
+  /** The stored list the edit started from, to detect concurrent changes. */
+  expectedDomains?: string[]
+}

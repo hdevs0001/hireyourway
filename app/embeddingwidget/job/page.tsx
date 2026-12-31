@@ -256,7 +256,8 @@ function JobsContent() {
 
 
   const widgetId = searchParams.get("widgetId");
-  const parentOrigin = searchParams.get("parentOrigin") ?? "";
+  // Signed by proxy.ts; the APIs refuse to answer without it.
+  const ctx = searchParams.get("ctx") ?? "";
 
 
 
@@ -292,7 +293,7 @@ function JobsContent() {
 
         const res = await fetch(
 
-          `/embedding/api/widget/job?${new URLSearchParams({ widgetId: widgetId!, parentOrigin })}`,
+          `/embedding/api/widget/job?${new URLSearchParams({ widgetId: widgetId!, ctx })}`,
           { cache: "no-store" },
 
         );
@@ -331,7 +332,7 @@ function JobsContent() {
 
     loadJobs();
 
-  }, [widgetId, parentOrigin]);
+  }, [widgetId, ctx]);
 
 
 
@@ -341,7 +342,7 @@ function JobsContent() {
 
     router.push(
 
-      `/embeddingwidget/auth?${new URLSearchParams({ widgetId: widgetId!, jobId, parentOrigin })}`,
+      `/embeddingwidget/auth?${new URLSearchParams({ widgetId: widgetId!, jobId, ctx })}`,
 
     );
 
