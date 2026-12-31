@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { EMBED_CLOSE, EMBED_SUBMITTED } from "../lib/embed/events";
 
-const APP_ORIGIN = new URL(import.meta.env.VITE_HIRE_YOUR_WAY).origin;
-
 interface AppProps {
   widgetId: string;
+  appOrigin: string;
 }
 
-export default function App({ widgetId }: AppProps) {
+export default function App({ widgetId, appOrigin }: AppProps) {
   const [open, setOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -16,7 +15,7 @@ export default function App({ widgetId }: AppProps) {
     function handleMessage(event: MessageEvent) {
       // Only our own iframe, on our own origin, about this widget.
       if (
-        event.origin !== APP_ORIGIN ||
+        event.origin !== appOrigin ||
         !iframeRef.current ||
         event.source !== iframeRef.current.contentWindow
       ) {
@@ -38,7 +37,7 @@ export default function App({ widgetId }: AppProps) {
     return () => {
       window.removeEventListener("message", handleMessage);
     };
-  }, [widgetId]);
+  }, [widgetId, appOrigin]);
   function closeModal() {
     setOpen(false);
     setSubmitted(false); // reset for next time the candidate opens it again
@@ -76,8 +75,8 @@ export default function App({ widgetId }: AppProps) {
         >
           <div
             style={{
-              width: "500px",
-              height: "650px",
+              width: "min(500px, calc(100vw - 24px))",
+              height: "min(650px, calc(100vh - 24px))",
               borderRadius: "12px",
               background: "#fff",
               boxShadow: "0 20px 50px rgba(0,0,0,0.25)",
@@ -143,7 +142,7 @@ export default function App({ widgetId }: AppProps) {
                   }}
                 >
                   Thanks for applying — the team will review your application
-                  and reach out if there's a match.
+                  and reach out if there&apos;s a match.
                 </p>
 
                 <button
@@ -173,14 +172,17 @@ export default function App({ widgetId }: AppProps) {
               <iframe
                 ref={iframeRef}
                 title="HireYourWay Application Form"
-                src={`${APP_ORIGIN}/embeddingwidget/job?widgetId=${encodeURIComponent(widgetId)}&parentOrigin=${encodeURIComponent(window.location.origin)}`}
+                src={`${appOrigin}/embeddingwidget/job?widgetId=${encodeURIComponent(widgetId)}`}
+                // The server identifies this website by the Referer, so send
+                // it even if the page has a stricter referrer policy.
+                referrerPolicy="strict-origin-when-cross-origin"
                 style={{ width: "100%", height: "100%", border: "none" }}
               />
             )}
 
-            {submitted && (
-              <button
+            <button
                 type="button"
+                aria-label="Close"
                 onClick={closeModal}
                 style={{
                   position: "absolute",
@@ -192,9 +194,8 @@ export default function App({ widgetId }: AppProps) {
                   cursor: "pointer",
                 }}
               >
-                ×
-              </button>
-            )}
+              ×
+            </button>
           </div>
         </div>
       )}

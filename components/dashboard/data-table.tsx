@@ -20,6 +20,9 @@ interface DataTableProps<T> {
   rows: readonly T[]
   getRowKey: (row: T) => string
   caption: string
+  /** Makes whole rows clickable. Also give a cell a button for keyboards. */
+  onRowClick?: (row: T) => void
+  isSelected?: (row: T) => boolean
 }
 
 /** Table from md up, stacked cards below. The first column is the card title. */
@@ -28,6 +31,8 @@ export function DataTable<T>({
   rows,
   getRowKey,
   caption,
+  onRowClick,
+  isSelected,
 }: DataTableProps<T>) {
   const [titleColumn, ...detailColumns] = columns
 
@@ -55,7 +60,12 @@ export function DataTable<T>({
             {rows.map((row) => (
               <TableRow
                 key={getRowKey(row)}
-                className="h-16 border-[#E8E1D6] hover:bg-[#FBF8F3]"
+                data-state={isSelected?.(row) ? 'selected' : undefined}
+                onClick={onRowClick && (() => onRowClick(row))}
+                className={cn(
+                  'h-16 border-[#E8E1D6] transition-colors duration-200 hover:bg-[#FBF8F3] data-[state=selected]:bg-[#ECE9FF]/60',
+                  onRowClick && 'cursor-pointer',
+                )}
               >
                 {columns.map((column) => (
                   <TableCell key={column.id} className={column.className}>
@@ -72,7 +82,12 @@ export function DataTable<T>({
         {rows.map((row) => (
           <li
             key={getRowKey(row)}
-            className="flex flex-col gap-3 rounded-2xl border border-[#E8E1D6] bg-[#FBF8F3]/60 p-4"
+            onClick={onRowClick && (() => onRowClick(row))}
+            className={cn(
+              'flex flex-col gap-3 rounded-2xl border border-[#E8E1D6] bg-[#FBF8F3]/60 p-4 transition-colors duration-200',
+              onRowClick && 'cursor-pointer',
+              isSelected?.(row) && 'border-[#5B4BFF] bg-[#ECE9FF]/60',
+            )}
           >
             {titleColumn && <div>{titleColumn.cell(row)}</div>}
             <dl className="flex flex-col gap-2">

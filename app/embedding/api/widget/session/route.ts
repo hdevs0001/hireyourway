@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { isAllowedOrigin, normalizeOrigin } from "@/lib/embed/origin";
+import { authorizeEmbed } from "@/lib/embed/access";
 import { createCandidateSession } from "@/lib/candidatesession/file";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { widgetId, jobId, parentOrigin } = body;
+    const { widgetId, jobId, ctx } = body;
     if (typeof widgetId !== "string" || !widgetId) {
       return NextResponse.json(
         {
@@ -18,40 +18,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const widget = await prisma.widget.findUnique({
-      where: { widgetId },
-      select: {
-        id: true,
-        isActive: true,
-        allowedDomains: true,
-        companyId: true,
-      },
-    });
-
-    if (!widget || !widget.isActive) {
+    const access = await authorizeEmbed(widgetId, ctx);
+    if (!access.ok) {
       return NextResponse.json(
-        { success: false, message: "Invalid or inactive widget" },
-        { status: 404 },
-      );
-    }
-
-    // if (!parentOrigin || !widget.allowedDomains.includes(parentOrigin)) {
-    //   return NextResponse.json(
-    //     { success: false, message: "Invalid widget origin" },
-    //     { status: 403 },
-    //   );
-    // }
-
-    if (
-      typeof parentOrigin !== "string" ||
-      !isAllowedOrigin(parentOrigin, widget.allowedDomains)
-    ) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "This website is not allowed to use this widget.",
-        },
-        { status: 403 },
+        { success: false, message: access.message },
+        { status: access.status },
       );
     }
 
@@ -66,7 +37,7 @@ export async function POST(req: NextRequest) {
       select: { id: true, isActive: true, companyId: true },
     });
 
-    if (!job || !job.isActive || job.companyId !== widget.companyId) {
+    if (!job || !job.isActive || job.companyId !== access.companyId) {
       return NextResponse.json(
         { success: false, message: "Invalid job" },
         { status: 400 },
@@ -75,9 +46,9 @@ export async function POST(req: NextRequest) {
 
     const sessionId = await createCandidateSession({
       widgetId,
-      companyId: widget.companyId,
+      companyId: access.companyId,
       jobId: job.id,
-      parentOrigin: normalizeOrigin(parentOrigin)!,
+      parentOrigin: access.origin,
     });
 
     return NextResponse.json({ success: true, sessionId });

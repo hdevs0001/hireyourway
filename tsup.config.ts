@@ -1,9 +1,13 @@
 import { defineConfig } from "tsup";
 
 export default defineConfig({
-  entry: ["embedding/index.tsx"],
+  // index.global.js keeps websites that use the earlier snippet working.
+  entry: {
+    widget: "embedding/index.tsx",
+    "index.global": "embedding/index.tsx",
+  },
   format: ["iife"],
-  globalName: "HireYourWayWidget",
+  outExtension: () => ({ js: ".js" }),
   platform: "browser",
   target: "es2020",
   bundle: true,
@@ -13,9 +17,6 @@ export default defineConfig({
   clean: false,
 
   define: {
-    "import.meta.env.VITE_HIRE_YOUR_WAY": JSON.stringify(
-      process.env.NEXT_PUBLIC_HIRE_YOUR_WAY || "http://localhost:3000"
-    ),
     "process.env.NODE_ENV": JSON.stringify("production"),
   },
 });

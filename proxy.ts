@@ -1,26 +1,77 @@
 import { NextRequest, NextResponse } from "next/server";
-import { allowedOrigins } from "@/lib/embed/origin";
+import {
+  createEmbedContext,
+  EMBED_CONTEXT_PARAM,
+  verifyEmbedContext,
+} from "@/lib/embed/context";
+import {
+  allowedOrigins,
+  isAllowedOrigin,
+  normalizeOrigin,
+} from "@/lib/embed/origin";
 import { prisma } from "@/lib/prisma";
 
 /**
- * Makes the browser refuse to frame the applicant pages on websites that are not
- * on the widget's allowlist. The API checks only see what the URL claims; this
- * is what stops another site from embedding the widget.
+ * Two jobs for the applicant pages:
+ *  1. Make the browser refuse to frame them on websites that are not on the
+ *     widget's allowlist (frame-ancestors).
+ *  2. When an allowlisted website first loads the iframe, turn the browser's
+ *     Referer into a signed context that the embed APIs require.
  */
 export async function proxy(request: NextRequest) {
-  const widgetId = request.nextUrl.searchParams.get("widgetId");
-  let origins: string[] = [];
+  const { pathname, searchParams } = request.nextUrl;
+  const widgetId = searchParams.get("widgetId");
+  let widget: {
+    isActive: boolean;
+    allowedDomains: string[];
+    companyId: string;
+  } | null = null;
 
   if (widgetId) {
     try {
-      const widget = await prisma.widget.findUnique({
+      widget = await prisma.widget.findUnique({
         where: { widgetId },
-        select: { isActive: true, allowedDomains: true },
+        select: { isActive: true, allowedDomains: true, companyId: true },
       });
-      if (widget?.isActive) origins = allowedOrigins(widget.allowedDomains);
     } catch (error) {
-      // Fail closed: only this app may frame the page.
       console.error("[embed-proxy]", error);
+    }
+  }
+
+  let origins = widget?.isActive ? allowedOrigins(widget.allowedDomains) : [];
+
+  if (widgetId && widget && origins.length) {
+    const context = verifyEmbedContext(
+      searchParams.get(EMBED_CONTEXT_PARAM),
+      widgetId,
+    );
+    if (
+      context?.companyId === widget.companyId &&
+      origins.includes(context.origin)
+    ) {
+      // Only the website this context was issued to may frame the page.
+      origins = [context.origin];
+    } else if (
+      request.method === "GET" &&
+      pathname === "/embeddingwidget/job" &&
+      // Absent in older browsers; anything but a frame load is refused.
+      (request.headers.get("sec-fetch-dest") ?? "iframe") === "iframe"
+    ) {
+      const referer = request.headers.get("referer");
+      if (isAllowedOrigin(referer, widget.allowedDomains)) {
+        const token = createEmbedContext({
+          widgetId,
+          companyId: widget.companyId,
+          origin: normalizeOrigin(referer!)!,
+        });
+        if (token) {
+          const url = request.nextUrl.clone();
+          url.searchParams.set(EMBED_CONTEXT_PARAM, token);
+          const redirect = NextResponse.redirect(url);
+          redirect.headers.set("Cache-Control", "no-store");
+          return redirect;
+        }
+      }
     }
   }
 

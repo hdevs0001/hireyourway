@@ -3,6 +3,7 @@ import type {
   Company,
   CreateHrMemberPayload,
   CreateJobPayload,
+  CreateWidgetPayload,
   HrMember,
   JobRecord,
   OverviewResponse,
@@ -12,6 +13,8 @@ import type {
   ResumeUrlResponse,
   UpdateCompanyPayload,
   UpdateJobPayload,
+  UpdateWidgetPayload,
+  WidgetRecord,
 } from '@/types/dashboard'
 
 export class ApiError extends Error {
@@ -166,4 +169,39 @@ export function updateJob(
 
 export function setJobActive(id: string, isActive: boolean): Promise<JobRecord> {
   return updateJob(id, { isActive })
+}
+
+export function getWidgets(
+  signal?: AbortSignal,
+): Promise<{ widgets: WidgetRecord[] }> {
+  return request<{ widgets: WidgetRecord[] }>('/api/dashboard/widgets', {
+    signal,
+    cache: 'no-store',
+  })
+}
+
+export function createWidget(
+  payload: CreateWidgetPayload,
+): Promise<WidgetRecord> {
+  return request<WidgetRecord>('/api/dashboard/widgets', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateWidget(
+  id: string,
+  payload: UpdateWidgetPayload,
+): Promise<WidgetRecord> {
+  return request<WidgetRecord>(
+    `/api/dashboard/widgets/${encodeURIComponent(id)}`,
+    { method: 'PATCH', body: JSON.stringify(payload) },
+  )
+}
+
+export function setWidgetActive(
+  id: string,
+  isActive: boolean,
+): Promise<WidgetRecord> {
+  return updateWidget(id, { isActive })
 }

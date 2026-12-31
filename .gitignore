@@ -44,3 +44,7 @@ next-env.d.ts
 /hr-team.patch
 /fix-instant.patch 
 /hireyourway-jobs.patch
+
+# built by `npm run build:widget`
+/public/widget.js
+/public/index.global.js

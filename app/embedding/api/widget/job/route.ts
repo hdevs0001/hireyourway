@@ -1,5 +1,6 @@
 import { connection, NextRequest, NextResponse } from "next/server";
-import { isAllowedOrigin } from "@/lib/embed/origin";
+import { authorizeEmbed } from "@/lib/embed/access";
+import { EMBED_CONTEXT_PARAM } from "@/lib/embed/context";
 import { prisma } from "@/lib/prisma";
 
 function reply(body: object, status = 200) {
@@ -17,24 +18,16 @@ export async function GET(req: NextRequest) {
   await connection();
 
   const widgetId = req.nextUrl.searchParams.get("widgetId");
-  const parentOrigin = req.nextUrl.searchParams.get("parentOrigin");
+  const context = req.nextUrl.searchParams.get(EMBED_CONTEXT_PARAM);
 
   try {
     if (!widgetId) return fail("widgetId is required", 400);
 
-    const widget = await prisma.widget.findUnique({
-      where: { widgetId },
-      select: { isActive: true, allowedDomains: true, companyId: true },
-    });
-    if (!widget || !widget.isActive) {
-      return fail("Invalid or inactive widget", 404);
-    }
-    if (!isAllowedOrigin(parentOrigin, widget.allowedDomains)) {
-      return fail("This website is not allowed to use this widget.", 403);
-    }
+    const access = await authorizeEmbed(widgetId, context);
+    if (!access.ok) return fail(access.message, access.status);
 
     const jobs = await prisma.job.findMany({
-      where: { companyId: widget.companyId, isActive: true },
+      where: { companyId: access.companyId, isActive: true },
       select: { id: true, title: true, description: true },
       orderBy: { createdAt: "desc" },
     });
