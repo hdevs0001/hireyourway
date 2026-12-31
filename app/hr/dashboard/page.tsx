@@ -1,11 +1,14 @@
 import type { Metadata } from 'next'
 
 import { Overview } from '@/components/dashboard/overview'
-import { requireDashboardPage } from '@/lib/auth/principal'
+import { GuardedPage } from '@/components/dashboard/guarded-page'
 
 export const metadata: Metadata = { title: 'Overview | HireYourWay' }
 
-export default async function HrOverviewPage() {
-  await requireDashboardPage('HR')
-  return <Overview />
+export default function HrOverviewPage() {
+  return (
+    <GuardedPage area="HR">
+      <Overview />
+    </GuardedPage>
+  )
 }
