@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/error/files";
 import deleteResume from "@/utils/deleteResume";
 import { verifyBridgeToken } from "@/lib/candidatesession/file";
 import { prisma } from "@/lib/prisma";
+import { requireOpenApplication } from "@/lib/embed/application";
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,16 +21,14 @@ export async function POST(req: NextRequest) {
       throw new ApiError(401, "Invalid or expired authentication");
     }
 
-    // session.widgetId is the INTERNAL Widget.id
-    const { candidateId, companyId, widgetId, jobId } = session;
-    const widget = await prisma.widget.findFirst({
-      where: { widgetId, companyId }, // search the public ID, within this company
-      select: { id: true, isActive: true },
-    });
+    // Only the Redis session decides what is applied to; the request body
+    // supplies the applicant's details and resume, nothing else.
+    const verified = { ...session, candidateId: session.candidateId };
+    const { candidateId, companyId, jobId } = verified;
 
-    if (!widget || !widget.isActive) {
-      throw new ApiError(404, "Widget no longer available");
-    }
+    // Fail before uploading if the job or widget has been switched off.
+    await requireOpenApplication(prisma, verified);
+
     const formData = await req.formData();
     const parsed = getApplicatonData(formData);
 
@@ -37,24 +36,27 @@ export async function POST(req: NextRequest) {
     const upload = await uploadResume(verifiedResume);
 
     try {
-      await prisma.candidate.update({
-        where: { id: candidateId },
-        data: { phone: parsed.phoneNumber, name: parsed.fullName },
-      });
-
-      await prisma.application.create({
-        data: {
-          candidateId,
-          companyId,
-          widgetId: widget.id,
-          jobId,
-          resumeUrl: upload.secure_url,
-          resumePublicUrl: upload.url,
-        },
+      await prisma.$transaction(async (tx) => {
+        // Checked again: the upload took time.
+        const widgetPk = await requireOpenApplication(tx, verified);
+        await tx.candidate.update({
+          where: { id: candidateId },
+          data: { phone: parsed.phoneNumber, name: parsed.fullName },
+        });
+        await tx.application.create({
+          data: {
+            candidateId,
+            companyId,
+            widgetId: widgetPk,
+            jobId,
+            resumeUrl: upload.secure_url,
+            resumePublicUrl: upload.url,
+          },
+        });
       });
 
       // Re-enable when the queue is ready (assign the result to
-      // `const application = await prisma.application.create(...)` above first):
+      // `const application = await tx.application.create(...)` above first):
       // await resumeQueue.add("process-resume", {
       //   applicationId: application.id,
       //   candidateId,
@@ -71,7 +73,11 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json(
-      { success: true, message: "Application submitted successfully" },
+      {
+        success: true,
+        message: "Application submitted successfully",
+        parentOrigin: session.parentOrigin,
+      },
       { status: 201 },
     );
   } catch (error) {
