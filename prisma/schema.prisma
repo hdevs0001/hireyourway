@@ -148,11 +148,15 @@ model Job {
   company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
   title        String
   description  String
+  // Null means "use the default evaluation prompt".
+  customPrompt String?       @db.Text
   isActive     Boolean       @default(true)
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   widgetJobs   WidgetJob[]
   applications Application[]
+
+  @@index([companyId, isActive, createdAt(sort: Desc)])
 }
 
 model Application {
