@@ -1,6 +1,9 @@
+'use client'
+
 import Link from 'next/link'
 import { Route } from 'lucide-react'
 
+import { homePath, useSession } from '@/hooks/use-session'
 import { cn } from '@/lib/utils'
 
 interface LogoProps {
@@ -9,9 +12,11 @@ interface LogoProps {
 }
 
 export function Logo({ showWordmark = true, className }: LogoProps) {
+  const { role } = useSession()
+
   return (
     <Link
-      href="/dashboard"
+      href={homePath(role)}
       aria-label="HireYourWay home"
       className={cn(
         'flex min-h-11 items-center gap-2.5 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-[#5B4BFF]/40',
