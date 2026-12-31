@@ -13,7 +13,7 @@ address string
 // app/api/onboarding/route.ts
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { auth } from "@/DashAuth/auth"; // adjust to your auth config path
+import { getDashboardPrincipal } from "@/lib/auth/principal";
 import { prisma } from "@/lib/prisma"; // adjust to your prisma client path
 
 const onboardingSchema = z.object({
@@ -33,12 +33,15 @@ class AlreadyOnboardedError extends Error {}
 
 export async function POST(request: Request) {
   // 1. AUTH CHECK: user must be logged in (otherwise client redirects to /login)
-  const session = await auth();
-  const email = session?.user?.email?.trim().toLowerCase();
-
-  if (!email) {
+  const principal = await getDashboardPrincipal();
+  if (!principal) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  // HR accounts belong to a company already and can never create one.
+  if (principal.role !== "ADMIN") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  const email = principal.email.trim().toLowerCase();
 
   // 2. Validate body (email is taken from the session, never from the client)
   let json: unknown;
@@ -60,7 +63,7 @@ export async function POST(request: Request) {
   try {
     // 3. Is the user already linked to a company?
     const user = await prisma.user.findUnique({
-      where: { email },
+      where: { id: principal.id },
       select: { id: true, companyId: true },
     });
 
@@ -75,12 +78,12 @@ export async function POST(request: Request) {
     // 4. Create company + link user atomically
     const company = await prisma.$transaction(async (tx) => {
       const created = await tx.company.create({
-        data: { companyName, email, address },
+        data: { companyName, email, address, ownerUserId: user.id },
       });
 
       // Only link if the user is STILL unlinked (guards against double submit)
       const linked = await tx.user.updateMany({
-        where: { id: user.id, companyId: null },
+        where: { id: user.id, companyId: null, role: "ADMIN" },
         data: { companyId: created.id },
       });
 
@@ -93,7 +96,10 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (error) {
-    if (error instanceof AlreadyOnboardedError) {
+    // P2002: a concurrent request already created this owner's company.
+    const duplicateOwner =
+      typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
+    if (error instanceof AlreadyOnboardedError || duplicateOwner) {
       return NextResponse.json({ alreadyOnboarded: true }, { status: 200 });
     }
     console.error("[onboarding] failed:", error);
