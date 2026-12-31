@@ -256,6 +256,7 @@ function JobsContent() {
 
 
   const widgetId = searchParams.get("widgetId");
+  const parentOrigin = searchParams.get("parentOrigin") ?? "";
 
 
 
@@ -291,7 +292,8 @@ function JobsContent() {
 
         const res = await fetch(
 
-          `/embedding/api/widget/job?widgetId=${encodeURIComponent(widgetId!)}`,
+          `/embedding/api/widget/job?${new URLSearchParams({ widgetId: widgetId!, parentOrigin })}`,
+          { cache: "no-store" },
 
         );
 
@@ -329,7 +331,7 @@ function JobsContent() {
 
     loadJobs();
 
-  }, [widgetId]);
+  }, [widgetId, parentOrigin]);
 
 
 
@@ -339,7 +341,7 @@ function JobsContent() {
 
     router.push(
 
-      `/embeddingwidget/auth?widgetId=${encodeURIComponent(widgetId!)}&jobId=${encodeURIComponent(jobId)}`,
+      `/embeddingwidget/auth?${new URLSearchParams({ widgetId: widgetId!, jobId, parentOrigin })}`,
 
     );
 
