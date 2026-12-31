@@ -1,7 +1,7 @@
-import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import { ProtectedDashboard } from "@/components/dashboard/protected-dashboard";
 
 export default function DashboardLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  return <DashboardShell>{children}</DashboardShell>;
+  return <ProtectedDashboard area="ADMIN">{children}</ProtectedDashboard>;
 }
