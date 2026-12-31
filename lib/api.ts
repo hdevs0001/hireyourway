@@ -2,13 +2,16 @@ import type {
   Candidate,
   Company,
   CreateHrMemberPayload,
+  CreateJobPayload,
   HrMember,
+  JobRecord,
   OverviewResponse,
   PageParams,
   Paginated,
   ResumeRecord,
   ResumeUrlResponse,
   UpdateCompanyPayload,
+  UpdateJobPayload,
 } from '@/types/dashboard'
 
 export class ApiError extends Error {
@@ -135,4 +138,32 @@ export function updateCompany(payload: UpdateCompanyPayload): Promise<Company> {
     method: 'PATCH',
     body: JSON.stringify(payload),
   })
+}
+
+export function getJobs(signal?: AbortSignal): Promise<{ jobs: JobRecord[] }> {
+  return request<{ jobs: JobRecord[] }>('/api/dashboard/jobs', {
+    signal,
+    cache: 'no-store',
+  })
+}
+
+export function createJob(payload: CreateJobPayload): Promise<JobRecord> {
+  return request<JobRecord>('/api/dashboard/jobs', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateJob(
+  id: string,
+  payload: UpdateJobPayload,
+): Promise<JobRecord> {
+  return request<JobRecord>(`/api/dashboard/jobs/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function setJobActive(id: string, isActive: boolean): Promise<JobRecord> {
+  return updateJob(id, { isActive })
 }
