@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Tabs } from "@base-ui/react/tabs";
+import { toast } from "sonner";
 import { motion, useReducedMotion } from "motion/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
@@ -12,7 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { dashboardSignIn } from "@/DashAuth/action";
+import { dashboardSignIn, hrSignIn } from "@/DashAuth/action";
 import {
   Field,
   FieldError,
@@ -172,6 +174,96 @@ function FormShell({
   );
 }
 
+const hrLoginSchema = loginSchema.pick({ email: true, password: true });
+type HrLoginValues = z.infer<typeof hrLoginSchema>;
+const HR_LOGIN_ERROR = "Invalid email or password, or HR access is disabled.";
+
+function HrLoginForm() {
+  const [redirecting, setRedirecting] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<HrLoginValues>({
+    resolver: zodResolver(hrLoginSchema),
+    defaultValues: { email: "", password: "" },
+  });
+  const busy = isSubmitting || redirecting;
+
+  async function onSubmit({ email, password }: HrLoginValues) {
+    try {
+      const { ok } = await hrSignIn(email, password);
+      if (!ok) {
+        toast.error(HR_LOGIN_ERROR);
+        return;
+      }
+      setRedirecting(true);
+      // Full load, so no client state from an earlier session survives.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/hr/dashboard");
+    } catch {
+      toast.error("Could not log in. Please try again.");
+    }
+  }
+
+  return (
+    <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate>
+      <FieldGroup className="auth-fields">
+        <Field data-invalid={!!errors.email}>
+          <FieldLabel htmlFor="hr-login-email">Work email</FieldLabel>
+          <Input
+            id="hr-login-email"
+            type="email"
+            autoComplete="username"
+            placeholder="you@company.com"
+            className="auth-input"
+            aria-invalid={!!errors.email}
+            aria-describedby={errors.email ? "hr-login-email-error" : undefined}
+            {...register("email")}
+          />
+          <FieldError id="hr-login-email-error">
+            {errors.email?.message}
+          </FieldError>
+        </Field>
+        <Field data-invalid={!!errors.password}>
+          <FieldLabel htmlFor="hr-login-password">Password</FieldLabel>
+          <PasswordInput
+            id="hr-login-password"
+            autoComplete="current-password"
+            placeholder="Enter your password"
+            error={errors.password?.message}
+            aria-describedby={
+              errors.password ? "hr-login-password-error" : undefined
+            }
+            {...register("password")}
+          />
+          <FieldError id="hr-login-password-error">
+            {errors.password?.message}
+          </FieldError>
+        </Field>
+        <Button className="submit-button" type="submit" disabled={busy}>
+          {busy ? (
+            <>
+              <LoaderCircle
+                className="animate-spin"
+                data-icon="inline-start"
+              />{" "}
+              Logging in...
+            </>
+          ) : (
+            <>
+              Log in as HR <ArrowRight data-icon="inline-end" />
+            </>
+          )}
+        </Button>
+      </FieldGroup>
+    </form>
+  );
+}
+
+const loginTabClass =
+  "h-10 cursor-pointer rounded-full text-sm font-semibold text-[#6B6880] outline-none focus-visible:ring-3 focus-visible:ring-[#5B4BFF]/40 data-active:bg-white data-active:text-[#5B4BFF] data-active:shadow-sm";
+
 export function LoginForm() {
   const [notice, setNotice] = useState("");
   const {
@@ -185,6 +277,22 @@ export function LoginForm() {
   });
   return (
     <FormShell mode="login">
+      <Tabs.Root defaultValue="owner">
+        <Tabs.List
+          aria-label="Account type"
+          className="mb-5 grid grid-cols-2 gap-1 rounded-full bg-[#F3ECE2] p-1"
+        >
+          <Tabs.Tab value="owner" className={loginTabClass}>
+            Company owner
+          </Tabs.Tab>
+          <Tabs.Tab value="hr" className={loginTabClass}>
+            Login as HR
+          </Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value="hr">
+          <HrLoginForm />
+        </Tabs.Panel>
+        <Tabs.Panel value="owner">
       <SocialButtons notify={setNotice} />
       <form
         onSubmit={handleSubmit(async (values) =>
@@ -280,6 +388,8 @@ export function LoginForm() {
           Create an account <ArrowRight size={14} />
         </Link>
       </p>
+        </Tabs.Panel>
+      </Tabs.Root>
     </FormShell>
   );
 }
