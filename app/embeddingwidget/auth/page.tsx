@@ -391,6 +391,7 @@ function EmbeddedAuthContent() {
   const widgetId = searchParams.get("widgetId");
 
   const jobId = searchParams.get("jobId");
+  const parentOrigin = searchParams.get("parentOrigin") ?? "";
 
   const [sessionId, setSessionId] = useState<string | null>(null);
 
@@ -434,6 +435,7 @@ function EmbeddedAuthContent() {
             widgetId,
 
             jobId,
+            parentOrigin,
           }),
         });
 
@@ -460,7 +462,7 @@ function EmbeddedAuthContent() {
     return () => {
       cancelled = true;
     };
-  }, [widgetId, jobId, sessionNonce]);
+  }, [widgetId, jobId, parentOrigin, sessionNonce]);
 
   // 2. Listen for successful authentication from popup
 
@@ -634,6 +636,7 @@ function EmbeddedAuthContent() {
     url.searchParams.set("widgetId", widgetId);
 
     url.searchParams.set("bridgeToken", bridgeToken);
+    url.searchParams.set("parentOrigin", parentOrigin);
 
     router.push(url.toString());
   }
