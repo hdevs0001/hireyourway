@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isAllowedOrigin, normalizeOrigin } from "@/lib/embed/origin";
 import { createCandidateSession } from "@/lib/candidatesession/file";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { widgetId, jobId } = body;
-    if (!widgetId) {
+    const { widgetId, jobId, parentOrigin } = body;
+    if (typeof widgetId !== "string" || !widgetId) {
       return NextResponse.json(
         {
           success: false,
@@ -41,7 +42,20 @@ export async function POST(req: NextRequest) {
     //   );
     // }
 
-    if (!jobId) {
+    if (
+      typeof parentOrigin !== "string" ||
+      !isAllowedOrigin(parentOrigin, widget.allowedDomains)
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "This website is not allowed to use this widget.",
+        },
+        { status: 403 },
+      );
+    }
+
+    if (typeof jobId !== "string" || !jobId) {
       return NextResponse.json(
         { success: false, message: "jobId is required" },
         { status: 400 },
@@ -63,6 +77,7 @@ export async function POST(req: NextRequest) {
       widgetId,
       companyId: widget.companyId,
       jobId: job.id,
+      parentOrigin: normalizeOrigin(parentOrigin)!,
     });
 
     return NextResponse.json({ success: true, sessionId });
