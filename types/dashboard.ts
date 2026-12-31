@@ -114,6 +114,25 @@ export interface Company {
 
 export type UpdateCompanyPayload = Partial<Company>
 
+export interface JobRecord {
+  id: string
+  title: string
+  description: string
+  customPrompt: string | null
+  isActive: boolean
+  applicationCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CreateJobPayload {
+  title: string
+  description: string
+  customPrompt?: string | null
+}
+
+export type UpdateJobPayload = Partial<CreateJobPayload & { isActive: boolean }>
+
 export interface ResumeUrlResponse {
   url: string
 }
