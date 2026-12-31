@@ -1,15 +1,16 @@
 'use client'
 
+import { useContext } from 'react'
+import { SessionContext } from '@/components/dashboard/session-provider'
 import type { SessionUser } from '@/types/dashboard'
 
-/**
- * TODO: Replace with your real session (e.g. Better Auth, NextAuth, Clerk).
- * The role must come from a trusted server-side session.
- */
+/** The server-verified user. For display only: the server enforces access. */
 export function useSession(): SessionUser {
-  return {
-    name: 'Admin',
-    email: 'admin@hireyourway.com',
-    role: 'ADMIN',
-  }
+  const user = useContext(SessionContext)
+  if (!user) throw new Error('useSession must be used inside SessionProvider')
+  return user
+}
+
+export function homePath(role: SessionUser['role']) {
+  return role === 'HR' ? '/hr/dashboard' : '/dashboard'
 }
