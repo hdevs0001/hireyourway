@@ -34,6 +34,11 @@ async function request<T>(
     },
   })
 
+  // The session ended or HR access was revoked: leave the dashboard.
+  // A full load is intended, to drop all client state.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  if (response.status === 401) window.location.assign('/login')
+
   if (!response.ok) {
     let message = `Request failed with status ${response.status}`
     try {
