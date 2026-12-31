@@ -1,7 +1,10 @@
+'use client'
+
 import Link from 'next/link'
 import { ArrowRight, Users } from 'lucide-react'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { homePath, useSession } from '@/hooks/use-session'
 import { formatRelative } from '@/lib/format'
 import type { RecentCandidate } from '@/types/dashboard'
 import { EmptyState } from './empty-state'
@@ -9,12 +12,14 @@ import { PersonCell } from './person-cell'
 import { StatusBadge } from './status-badge'
 
 export function RecentCandidates({ items }: { items: RecentCandidate[] }) {
+  const { role } = useSession()
+
   return (
     <Card className="h-full">
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="font-heading text-xl">Recent candidates</CardTitle>
         <Link
-          href="/dashboard/candidates"
+          href={`${homePath(role)}/candidates`}
           className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#5B4BFF] hover:underline"
         >
           View all
