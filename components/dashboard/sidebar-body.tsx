@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { motion } from "motion/react";
-import { toast } from "sonner";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +12,7 @@ import { useSession } from "@/hooks/use-session";
 import { getInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
-import { NAV_ITEMS, isActivePath } from "./nav-items";
+import { HR_NAV_ITEMS, NAV_ITEMS, isActivePath } from "./nav-items";
 import { dashboardSignOut } from "@/DashAuth/action";
 
 interface SidebarBodyProps {
@@ -31,15 +30,10 @@ export function SidebarBody({
 }: SidebarBodyProps) {
   const pathname = usePathname();
   const user = useSession();
-  const items = NAV_ITEMS.filter(
-    (item) => !item.adminOnly || user.role === "ADMIN",
-  );
+  const items = user.role === "HR" ? HR_NAV_ITEMS : NAV_ITEMS;
 
   function handleLogout() {
-    // TODO: call your sign-out endpoint here and redirect to your login page.
-
-    // toast.info("Connect sign-out in components/dashboard/sidebar-body.tsx");
-    dashboardSignOut();
+    dashboardSignOut(user.role === "HR" ? "/login" : "/");
   }
 
   return (
