@@ -129,7 +129,8 @@ export interface CandidateSessionData {
   widgetId: string;
   companyId: string;
   jobId: string;
-
+  /** The allowlisted website the application was started from. */
+  parentOrigin?: string;
   verified: boolean;
 
   candidateId?: string;
@@ -152,10 +153,12 @@ export async function createCandidateSession({
   widgetId,
   companyId,
   jobId,
+  parentOrigin,
 }: {
   widgetId: string;
   companyId: string;
   jobId: string;
+  parentOrigin?: string;
 }): Promise<string> {
   const sessionId = crypto.randomUUID();
 
@@ -163,6 +166,7 @@ export async function createCandidateSession({
     widgetId,
     companyId,
     jobId,
+    parentOrigin,
     verified: false,
   };
 
