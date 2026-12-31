@@ -360,6 +360,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 import { Separator } from "@/components/ui/separator";
+import { EMBED_SUBMITTED } from "@/lib/embed/events";
 
 import { Loader2, FileText, CheckCircle2, Upload } from "lucide-react";
 
@@ -392,7 +393,6 @@ function EmbeddedForm() {
 
   const bridgeToken = searchParams.get("bridgeToken");
 
-  const parentOrigin = searchParams.get("parentOrigin");
 
   const [submitting, setSubmitting] = useState(false);
 
@@ -472,6 +472,7 @@ function EmbeddedForm() {
         success?: boolean;
 
         message?: string;
+        parentOrigin?: string;
       } = {};
 
       try {
@@ -490,11 +491,12 @@ function EmbeddedForm() {
 
       // Notify only the expected parent origin.
 
-      if (parentOrigin) {
+      // The server returns the allowlisted origin it verified; the URL
+      // parameter is not trusted as a message target.
+      if (data.parentOrigin) {
         window.parent.postMessage(
-          { type: "HIRE_FLOW_SUBMITTED", widgetId },
-
-          parentOrigin,
+          { type: EMBED_SUBMITTED, widgetId },
+          data.parentOrigin,
         );
       } else {
         console.warn("parentOrigin missing: parent page was not notified.");
