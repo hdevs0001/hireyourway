@@ -1,24 +1,40 @@
 'use client'
 
 import { useId } from 'react'
-import type { FieldErrors, UseFormRegister } from 'react-hook-form'
+import { useController, useWatch, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form'
 
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
+import type { useWidgets } from '@/hooks/use-widgets'
 import { JOB_LIMITS, type JobFormValues } from '@/lib/jobs/schema'
+import { DescriptionEditor } from './description-editor'
+import { WidgetSelect } from './widget-select'
 
-/** Title, description and prompt: shared by the create form and edit dialog. */
+/** Title, description and widget: shared by the create form and edit dialog. */
 export function JobFields({
   register,
+  control,
   errors,
+  widgets,
+  widgetLockedReason,
+  widgetHint,
+  editing,
 }: {
   register: UseFormRegister<JobFormValues>
+  control: Control<JobFormValues>
   errors: FieldErrors<JobFormValues>
+  widgets: ReturnType<typeof useWidgets>
+  /** When set, the widget cannot be changed and this explains why. */
+  widgetLockedReason?: string
+  widgetHint?: string
+  editing?: boolean
 }) {
   const id = useId()
-  const describe = (name: keyof JobFormValues, hint?: boolean) =>
-    [errors[name] && `${id}-${name}-error`, hint && `${id}-${name}-hint`]
+  const { field: widget } = useController({ control, name: 'widgetId' })
+  const description = useWatch({ control, name: 'description' })
+  const hint = widgetLockedReason ?? widgetHint
+  const describe = (name: keyof JobFormValues, withHint?: boolean) =>
+    [errors[name] && `${id}-${name}-error`, withHint && `${id}-${name}-hint`]
       .filter(Boolean)
       .join(' ') || undefined
   const message = (name: keyof JobFormValues) =>
@@ -38,7 +54,7 @@ export function JobFields({
         <Label htmlFor={`${id}-title`}>Job title</Label>
         <Input
           id={`${id}-title`}
-          className="h-11"
+          className="h-11 transition-all"
           required
           maxLength={JOB_LIMITS.titleMax}
           placeholder="e.g. Frontend Developer"
@@ -50,35 +66,36 @@ export function JobFields({
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${id}-description`}>Job description</Label>
-        <Textarea
+        <DescriptionEditor
+          field={register('description')}
+          empty={!description}
           id={`${id}-description`}
-          className="min-h-40"
           required
           maxLength={JOB_LIMITS.descriptionMax}
           placeholder="Responsibilities, requirements, location..."
           aria-invalid={!!errors.description}
           aria-describedby={describe('description')}
-          {...register('description')}
         />
         {message('description')}
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor={`${id}-customPrompt`}>
-          Custom AI evaluation prompt
-          <span className="font-normal text-[#6B6880]">(optional)</span>
-        </Label>
-        <Textarea
-          id={`${id}-customPrompt`}
-          maxLength={JOB_LIMITS.promptMax}
-          aria-invalid={!!errors.customPrompt}
-          aria-describedby={describe('customPrompt', true)}
-          {...register('customPrompt')}
+        <Label htmlFor={`${id}-widgetId`}>Select Widget</Label>
+        <WidgetSelect
+          id={`${id}-widgetId`}
+          value={widget.value}
+          onChange={widget.onChange}
+          source={widgets}
+          editing={editing}
+          disabled={!!widgetLockedReason}
+          invalid={!!errors.widgetId}
+          describedBy={describe('widgetId', !!hint)}
         />
-        <p id={`${id}-customPrompt-hint`} className="text-sm text-[#6B6880]">
-          Leave empty to use the default prompt. Saving a prompt does not run an
-          evaluation.
-        </p>
-        {message('customPrompt')}
+        {hint && (
+          <p id={`${id}-widgetId-hint`} className="text-sm text-[#6B6880]">
+            {hint}
+          </p>
+        )}
+        {message('widgetId')}
       </div>
     </>
   )

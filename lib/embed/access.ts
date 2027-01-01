@@ -10,7 +10,12 @@ import { isAllowedOrigin } from "./origin";
 export async function authorizeEmbed(widgetId: string, token: unknown) {
   const widget = await prisma.widget.findUnique({
     where: { widgetId },
-    select: { isActive: true, allowedDomains: true, companyId: true },
+    select: {
+      id: true,
+      isActive: true,
+      allowedDomains: true,
+      companyId: true,
+    },
   });
   if (!widget || !widget.isActive) {
     return { ok: false, status: 404, message: "Invalid or inactive widget" } as const;
@@ -30,5 +35,11 @@ export async function authorizeEmbed(widgetId: string, token: unknown) {
     } as const;
   }
 
-  return { ok: true, companyId: widget.companyId, origin: context.origin } as const;
+  return {
+    ok: true,
+    /** Internal Widget.id, for relations. */
+    widgetPk: widget.id,
+    companyId: widget.companyId,
+    origin: context.origin,
+  } as const;
 }

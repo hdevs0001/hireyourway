@@ -136,7 +136,10 @@ export interface JobRecord {
   id: string
   title: string
   description: string
-  customPrompt: string | null
+  /** Internal Widget.id. The three widget fields are null when unassigned. */
+  widgetId: string | null
+  widgetName: string | null
+  widgetIsActive: boolean | null
   isActive: boolean
   applicationCount: number
   createdAt: string
@@ -146,7 +149,7 @@ export interface JobRecord {
 export interface CreateJobPayload {
   title: string
   description: string
-  customPrompt?: string | null
+  widgetId: string
 }
 
 export type UpdateJobPayload = Partial<CreateJobPayload & { isActive: boolean }>
