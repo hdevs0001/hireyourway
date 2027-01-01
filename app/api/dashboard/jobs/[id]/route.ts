@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
 import { apiError, withApiErrors } from "@/lib/auth/api";
 import { requireCompanyOwner } from "@/lib/auth/principal";
+import { AssignmentError, assignJobWidget } from "@/lib/jobs/assignment";
 import { jobSelect, toJobRecord } from "@/lib/jobs/record";
 import { updateJobSchema } from "@/lib/jobs/schema";
 import { prisma } from "@/lib/prisma";
-
-const notFound = () => apiError("Job not found.", 404);
 
 export async function PATCH(
   request: Request,
@@ -20,17 +19,32 @@ export async function PATCH(
       return apiError(parsed.error.issues[0]?.message ?? "Invalid input", 400);
     }
 
-    // The company is part of the write itself, never checked separately.
-    const { count } = await prisma.job.updateMany({
-      where: { id, companyId },
-      data: parsed.data,
-    });
-    if (!count) return notFound();
+    const { widgetId, ...fields } = parsed.data;
 
-    const job = await prisma.job.findFirst({
-      where: { id, companyId },
-      select: jobSelect(companyId),
-    });
-    return job ? NextResponse.json(toJobRecord(job)) : notFound();
+    try {
+      const job = await prisma.$transaction(async (tx) => {
+        // Company-scoped, and locked so that no application can be committed
+        // between the checks and the reassignment.
+        const [owned] = await tx.$queryRaw<{ id: string }[]>`
+          SELECT "id" FROM "Job"
+          WHERE "id" = ${id} AND "companyId" = ${companyId}
+          FOR UPDATE`;
+        if (!owned) throw new AssignmentError(404, "Job not found.");
+
+        if (widgetId) await assignJobWidget(tx, companyId, id, widgetId);
+
+        return tx.job.update({
+          where: { id },
+          data: { ...fields, updatedAt: new Date() },
+          select: jobSelect(companyId),
+        });
+      });
+      return NextResponse.json(toJobRecord(job));
+    } catch (error) {
+      if (error instanceof AssignmentError) {
+        return apiError(error.message, error.status);
+      }
+      throw error;
+    }
   });
 }

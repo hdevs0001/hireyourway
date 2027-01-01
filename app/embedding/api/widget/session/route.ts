@@ -32,12 +32,18 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     }
-    const job = await prisma.job.findUnique({
-      where: { id: jobId },
-      select: { id: true, isActive: true, companyId: true },
+    // Only a job assigned to this widget can be applied to through it.
+    const job = await prisma.job.findFirst({
+      where: {
+        id: jobId,
+        companyId: access.companyId,
+        isActive: true,
+        widgetJobs: { some: { widgetId: access.widgetPk } },
+      },
+      select: { id: true },
     });
 
-    if (!job || !job.isActive || job.companyId !== access.companyId) {
+    if (!job) {
       return NextResponse.json(
         { success: false, message: "Invalid job" },
         { status: 400 },

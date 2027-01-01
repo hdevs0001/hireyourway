@@ -27,7 +27,11 @@ export async function GET(req: NextRequest) {
     if (!access.ok) return fail(access.message, access.status);
 
     const jobs = await prisma.job.findMany({
-      where: { companyId: access.companyId, isActive: true },
+      where: {
+        companyId: access.companyId,
+        isActive: true,
+        widgetJobs: { some: { widgetId: access.widgetPk } },
+      },
       select: { id: true, title: true, description: true },
       orderBy: { createdAt: "desc" },
     });

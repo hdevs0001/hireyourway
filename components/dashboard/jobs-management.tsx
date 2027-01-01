@@ -3,7 +3,8 @@
 import { useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Briefcase, Loader2, Pencil, Plus } from 'lucide-react'
-import { useForm } from 'react-hook-form'
+import { motion } from 'motion/react'
+import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,7 @@ import {
 } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
 import { useJobs } from '@/hooks/use-jobs'
+import { useWidgets } from '@/hooks/use-widgets'
 import { createJob, setJobActive } from '@/lib/api'
 import { jobFormSchema, type JobFormValues } from '@/lib/jobs/schema'
 import { cn } from '@/lib/utils'
@@ -24,8 +26,10 @@ import { EditJobDialog } from './edit-job-dialog'
 import { EmptyState } from './empty-state'
 import { ErrorState } from './error-state'
 import { JobFields } from './job-fields'
+import { enter, PRESSABLE } from './motion'
 import { PageHeader } from './page-header'
 import { TableSkeleton } from './table-skeleton'
+import { widgetLabel } from './widget-select'
 
 export function JobsManagement() {
   const { jobs, error, refresh, save } = useJobs()
@@ -64,6 +68,32 @@ export function JobsManagement() {
       ),
     },
     {
+      id: 'widget',
+      header: 'Widget',
+      cell: (row) =>
+        row.widgetId ? (
+          <motion.span
+            key={row.widgetId}
+            className="inline-flex max-w-56 items-center gap-1.5 rounded-full bg-[#ECE9FF] px-3 py-1 text-sm font-medium text-[#17142B]"
+            {...enter(0, 4)}
+          >
+            <span className="truncate">{widgetLabel(row.widgetName)}</span>
+            {!row.widgetIsActive && (
+              <span className="text-xs text-[#6B6880]">(inactive)</span>
+            )}
+          </motion.span>
+        ) : (
+          <Button
+            variant="link"
+            className="h-auto cursor-pointer p-0 text-[#B5303A]"
+            onClick={() => setEditing(row)}
+            aria-label={`Assign a widget to ${row.title}`}
+          >
+            Unassigned
+          </Button>
+        ),
+    },
+    {
       id: 'applications',
       header: 'Applications',
       cell: (row) => (
@@ -71,25 +101,8 @@ export function JobsManagement() {
       ),
     },
     {
-      id: 'prompt',
-      header: 'Custom Prompt',
-      cell: (row) =>
-        row.customPrompt ? (
-          <Button
-            variant="link"
-            className="h-auto cursor-pointer p-0 text-[#5B4BFF]"
-            onClick={() => setEditing(row)}
-            aria-label={`View custom prompt for ${row.title}`}
-          >
-            Custom prompt
-          </Button>
-        ) : (
-          <span className="text-[#6B6880]">Using default</span>
-        ),
-    },
-    {
       id: 'active',
-      header: 'Active',
+      header: 'Status',
       cell: (row) => {
         const pending = pendingIds.has(row.id)
         return (
@@ -127,7 +140,7 @@ export function JobsManagement() {
       cell: (row) => (
         <Button
           variant="outline"
-          className="cursor-pointer"
+          className={PRESSABLE}
           onClick={() => setEditing(row)}
           aria-label={`Edit ${row.title}`}
         >
@@ -160,6 +173,7 @@ export function JobsManagement() {
         rows={jobs}
         getRowKey={(row) => row.id}
         caption="Job postings"
+        animateRows
       />
     )
   }
@@ -168,7 +182,7 @@ export function JobsManagement() {
     <>
       <PageHeader
         title="Jobs"
-        description="Manage job postings and their AI evaluation prompts."
+        description="Create and manage job postings across your recruitment widgets."
       />
       <CreateJobForm onCreated={save} />
       <Card>
@@ -178,13 +192,20 @@ export function JobsManagement() {
               Could not refresh. These figures may be out of date.
             </p>
           )}
+          {jobs?.some((job) => !job.widgetId) && (
+            <p role="status" className="mb-3 text-sm text-[#B5303A]">
+              Unassigned jobs do not appear in any widget. Select
+              “Unassigned” to choose one.
+            </p>
+          )}
           {body}
         </CardContent>
       </Card>
       {editing && (
         <EditJobDialog
           key={editing.id}
-          job={editing}
+          // The live row, so that new applications lock the widget.
+          job={jobs?.find((job) => job.id === editing.id) ?? editing}
           onClose={() => setEditing(null)}
           onSaved={save}
         />
@@ -193,11 +214,13 @@ export function JobsManagement() {
   )
 }
 
-const EMPTY: JobFormValues = { title: '', description: '', customPrompt: '' }
+const EMPTY: JobFormValues = { title: '', description: '', widgetId: '' }
 
 function CreateJobForm({ onCreated }: { onCreated: (job: JobRecord) => void }) {
+  const widgets = useWidgets()
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
@@ -205,6 +228,11 @@ function CreateJobForm({ onCreated }: { onCreated: (job: JobRecord) => void }) {
     resolver: zodResolver(jobFormSchema),
     defaultValues: EMPTY,
   })
+
+  const selectedId = useWatch({ control, name: 'widgetId' })
+  const canCreate = !!widgets.widgets?.some(
+    (widget) => widget.id === selectedId && widget.isActive,
+  )
 
   async function onSubmit(values: JobFormValues) {
     try {
@@ -219,6 +247,7 @@ function CreateJobForm({ onCreated }: { onCreated: (job: JobRecord) => void }) {
   }
 
   return (
+    <motion.div {...enter()}>
     <Card>
       <CardHeader>
         <CardTitle>
@@ -230,8 +259,17 @@ function CreateJobForm({ onCreated }: { onCreated: (job: JobRecord) => void }) {
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <fieldset disabled={isSubmitting} className="flex flex-col gap-4">
-            <JobFields register={register} errors={errors} />
-            <Button type="submit" className="h-11 self-start px-5">
+            <JobFields
+              register={register}
+              control={control}
+              errors={errors}
+              widgets={widgets}
+            />
+            <Button
+              type="submit"
+              disabled={!canCreate}
+              className={cn('h-11 self-start px-5', PRESSABLE)}
+            >
               {isSubmitting ? (
                 <Loader2 className="animate-spin" aria-hidden="true" />
               ) : (
@@ -243,5 +281,6 @@ function CreateJobForm({ onCreated }: { onCreated: (job: JobRecord) => void }) {
         </form>
       </CardContent>
     </Card>
+    </motion.div>
   )
 }

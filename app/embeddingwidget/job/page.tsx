@@ -230,6 +230,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 
 import { AlertCircle, Inbox } from "lucide-react";
+import { DESCRIPTION_TEXT } from "@/lib/jobs/description-style";
 
 
 
@@ -475,7 +476,7 @@ function JobsContent() {
 
                   <p
 
-                    className={`text-sm leading-relaxed text-[#6B6880] ${
+                    className={`${DESCRIPTION_TEXT} text-sm leading-relaxed text-[#6B6880] ${
 
                       isExpanded ? "" : "line-clamp-2"
 
@@ -491,7 +492,8 @@ function JobsContent() {
 
                   {/* Read more / Show less */}
 
-                  {job.description.length > 100 && (
+                  {(job.description.length > 100 ||
+                    job.description.split("\n").length > 2) && (
 
                     <button
 
