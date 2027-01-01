@@ -48,3 +48,4 @@ next-env.d.ts
 # built by `npm run build:widget`
 /public/widget.js
 /public/index.global.js
+/hireyourway-overview-settings.patch
