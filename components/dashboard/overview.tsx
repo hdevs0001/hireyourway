@@ -8,10 +8,10 @@ import { useAsyncData } from "@/hooks/use-async-data";
 import { useSession } from "@/hooks/use-session";
 import { getOverview } from "@/lib/api";
 import { getGreeting } from "@/lib/format";
+import { ApplicationTabs } from "./application-tabs";
 import { ErrorState } from "./error-state";
 import { PageHeader } from "./page-header";
 import { RecentActivity } from "./recent-activity";
-import { RecentCandidates } from "./recent-candidates";
 import { StatCard } from "./stat-card";
 import { StatusBreakdown } from "./status-breakdown";
 
@@ -28,8 +28,8 @@ function OverviewSkeleton() {
           <Skeleton key={index} className="h-32 rounded-2xl bg-[#F3ECE2]" />
         ))}
       </div>
-      <div className="grid gap-6 xl:grid-cols-3">
-        <Skeleton className="h-80 rounded-2xl bg-[#F3ECE2] xl:col-span-2" />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Skeleton className="h-80 rounded-2xl bg-[#F3ECE2]" />
         <Skeleton className="h-80 rounded-2xl bg-[#F3ECE2]" />
       </div>
       <span className="sr-only">Loading...</span>
@@ -81,7 +81,7 @@ export function Overview() {
               icon={FileText}
               stat={data.stats.totalResumes}
             />
-            {isAdmin && (
+            {isAdmin && data.stats.activeHrMembers && (
               <StatCard
                 label="Active HR members"
                 icon={UserCog}
@@ -89,15 +89,14 @@ export function Overview() {
               />
             )}
           </section>
-          <div className="grid gap-6 xl:grid-cols-3">
-            <div className="xl:col-span-2">
-              <RecentCandidates items={data.recentCandidates} />
-            </div>
+          <div className="grid gap-6 lg:grid-cols-2">
             <StatusBreakdown items={data.statusBreakdown} />
+            <RecentActivity items={data.recentActivity} />
           </div>
-          <RecentActivity items={data.recentActivity} />
         </>
       )}
+      {/* Outside the branch above: still usable if the overview request fails. */}
+      <ApplicationTabs breakdown={data?.statusBreakdown} />
     </>
   );
 }
