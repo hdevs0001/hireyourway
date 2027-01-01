@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2 } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
-import { z } from 'zod'
+import type { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -15,17 +15,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAsyncData } from '@/hooks/use-async-data'
 import { useSession } from '@/hooks/use-session'
 import { getCompany, updateCompany } from '@/lib/api'
+import { companySchema } from '@/lib/validation/company.schema'
 import type { Company } from '@/types/dashboard'
 import { ErrorState } from './error-state'
 import { PageHeader } from './page-header'
 
-const schema = z.object({
-  name: z.string().trim().min(1, 'Company name is required'),
-  email: z.string().trim().email('Enter a valid email address'),
-  address: z.string().trim().min(1, 'Address is required'),
-})
-
-type FormValues = z.infer<typeof schema>
+type FormValues = z.infer<typeof companySchema>
 
 function CompanyForm({ company, canEdit }: { company: Company; canEdit: boolean }) {
   const {
@@ -34,7 +29,8 @@ function CompanyForm({ company, canEdit }: { company: Company; canEdit: boolean 
     reset,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(companySchema),
+    mode: 'onTouched',
     defaultValues: company,
   })
 
@@ -57,7 +53,7 @@ function CompanyForm({ company, canEdit }: { company: Company; canEdit: boolean 
   const fields = [
     { name: 'name', label: 'Company name', type: 'text' },
     { name: 'email', label: 'Company email', type: 'email' },
-    { name: 'address', label: 'Address', type: 'text' },
+    { name: 'address', label: 'Address (optional)', type: 'text' },
   ] as const
 
   return (
@@ -72,6 +68,7 @@ function CompanyForm({ company, canEdit }: { company: Company; canEdit: boolean 
               id={id}
               type={field.type}
               disabled={!canEdit}
+              readOnly={isSubmitting}
               aria-invalid={!!message}
               aria-describedby={message ? `${id}-error` : undefined}
               {...register(field.name)}
