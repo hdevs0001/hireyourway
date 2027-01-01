@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { CandidateStatusEnum, type Prisma } from "@/generated/prisma/client";
-import type { Candidate } from "@/types/dashboard";
+import type { Candidate, ResumeRecord } from "@/types/dashboard";
 
 export const candidateQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(100_000).default(1),
@@ -17,10 +17,15 @@ export function parseCandidateQuery(url: string) {
   return candidateQuerySchema.safeParse(Object.fromEntries(entries));
 }
 
+export type CandidateQuery = z.infer<typeof candidateQuerySchema>;
+export type ApplicationRow = Prisma.ApplicationGetPayload<{
+  select: typeof applicationSelect;
+}>;
+
 /** One filter for both the page of rows and the total, so they always agree. */
 export function applicationWhere(
   companyId: string,
-  { search, status, widgetId }: z.infer<typeof candidateQuerySchema>,
+  { search, status, widgetId }: CandidateQuery,
 ): Prisma.ApplicationWhereInput {
   // Prisma passes LIKE wildcards through: match % and _ as ordinary text.
   const term = search?.replace(/[\\%_]/g, "\\$&");
@@ -39,20 +44,24 @@ export function applicationWhere(
   };
 }
 
+/** Applications that have a file to open. */
+export const hasResume: Prisma.ApplicationWhereInput = {
+  AND: [{ resumeUrl: { not: null } }, { resumeUrl: { not: "" } }],
+};
+
 /** The only columns read for the list. Resume URLs never leave the server. */
 export const applicationSelect = {
   id: true,
   candidateStatus: true,
   resumeUrl: true,
+  resumeFileName: true,
   createdAt: true,
   candidate: { select: { id: true, name: true, email: true, phone: true } },
   widget: { select: { id: true, widgetName: true } },
   job: { select: { id: true, title: true } },
 } satisfies Prisma.ApplicationSelect;
 
-export function toCandidateRow(
-  row: Prisma.ApplicationGetPayload<{ select: typeof applicationSelect }>,
-): Candidate {
+export function toCandidateRow(row: ApplicationRow): Candidate {
   return {
     id: row.id,
     candidateId: row.candidate.id,
@@ -66,5 +75,18 @@ export function toCandidateRow(
     jobId: row.job.id,
     jobTitle: row.job.title,
     appliedAt: row.createdAt.toISOString(),
+  };
+}
+
+export function toResumeRow(row: ApplicationRow): ResumeRecord {
+  return {
+    id: row.id,
+    candidateName: row.candidate.name,
+    email: row.candidate.email,
+    status: row.candidateStatus,
+    widgetName: row.widget.widgetName,
+    jobTitle: row.job.title,
+    fileName: row.resumeFileName,
+    uploadedAt: row.createdAt.toISOString(),
   };
 }

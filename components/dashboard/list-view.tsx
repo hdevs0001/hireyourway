@@ -143,6 +143,10 @@ export function ListView<T>({
             onLimitChange={query.setLimit}
             onClear={query.clearFilters}
             filters={renderFilters?.(query)}
+            searching={
+              data !== null &&
+              (loading || query.searchInput.trim() !== data.params.search)
+            }
           />
           {renderSummary?.(query)}
         </motion.div>

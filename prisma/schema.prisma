@@ -176,6 +176,9 @@ model Application {
 
   resumeUrl       String?
   resumePublicUrl String?
+  // Both null for applications made before resumes became private.
+  resumePublicId  String?
+  resumeFileName  String?
 
   candidateStatus CandidateStatusEnum @default(UNEVALUATED)
   statusUpdatedAt DateTime            @default(now())

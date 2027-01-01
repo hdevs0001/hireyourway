@@ -1,6 +1,7 @@
 'use client'
 
 import { RefreshCw } from 'lucide-react'
+import { motion } from 'motion/react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -11,7 +12,11 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useAsyncData } from '@/hooks/use-async-data'
+import { getCandidateFilters } from '@/lib/api'
 import type { WidgetFilterOption } from '@/types/dashboard'
+import type { ListQuery } from './list-view'
+import { enter } from './motion'
 
 const ALL = 'ALL'
 
@@ -21,7 +26,7 @@ const optionLabel = (widget: WidgetFilterOption) =>
   widgetName(widget.widgetName) + (widget.isActive ? '' : ' (inactive)')
 
 const ITEM_CLASS =
-  'transition-colors hover:bg-[#ECE9FF]/70 data-selected:bg-[#ECE9FF] data-selected:font-semibold'
+  'transition-colors hover:bg-[#ECE9FF]/70 data-selected:bg-[#ECE9FF] data-selected:font-semibold data-selected:[&_svg]:animate-in data-selected:[&_svg]:zoom-in-50'
 
 interface WidgetFilterProps {
   /** Null until loaded. */
@@ -104,4 +109,50 @@ export function WidgetFilter({
       )}
     </div>
   )
+}
+
+/** The widget dropdown and its caption, wired to a ListView. */
+export function useWidgetFilter() {
+  const { data, error, retry } = useAsyncData(
+    (signal) => getCandidateFilters(signal),
+    'widget-filters',
+  )
+  const widgets = data?.widgets ?? null
+
+  const nameOfWidget = (id: string) => {
+    const widget = widgets?.find((option) => option.id === id)
+    return widget ? widgetName(widget.widgetName) : 'the selected widget'
+  }
+
+  function renderFilters<T>(query: ListQuery<T>) {
+    return (
+      <WidgetFilter
+        widgets={widgets}
+        failed={error !== null}
+        value={query.widgetId}
+        onChange={query.setWidgetId}
+        onRetry={retry}
+      />
+    )
+  }
+
+  function renderSummary<T>(query: ListQuery<T>) {
+    return (
+      query.widgetId && (
+        <motion.p
+          key={query.widgetId}
+          {...enter(0, 4)}
+          role="status"
+          className="mt-3 text-sm text-[#6B6880]"
+        >
+          Showing applications from{' '}
+          <span className="font-semibold break-words text-[#4A3BE6]">
+            {nameOfWidget(query.widgetId)}
+          </span>
+        </motion.p>
+      )
+    )
+  }
+
+  return { nameOfWidget, renderFilters, renderSummary }
 }
