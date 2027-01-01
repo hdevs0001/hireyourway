@@ -14,6 +14,7 @@ import type {
   UpdateCompanyPayload,
   UpdateJobPayload,
   UpdateWidgetPayload,
+  WidgetFilterOption,
   WidgetRecord,
 } from '@/types/dashboard'
 
@@ -72,6 +73,7 @@ function toQuery(params: PageParams): string {
   query.set('limit', String(params.limit))
   if (params.search) query.set('search', params.search)
   if (params.status) query.set('status', params.status)
+  if (params.widgetId) query.set('widgetId', params.widgetId)
   return query.toString()
 }
 
@@ -89,6 +91,15 @@ export function getCandidates(
   )
 }
 
+export function getCandidateFilters(
+  signal?: AbortSignal,
+): Promise<{ widgets: WidgetFilterOption[] }> {
+  return request<{ widgets: WidgetFilterOption[] }>(
+    '/api/dashboard/candidates/filters',
+    { signal, cache: 'no-store' },
+  )
+}
+
 export function getResumes(
   params: PageParams,
   signal?: AbortSignal,
@@ -99,7 +110,7 @@ export function getResumes(
   )
 }
 
-/** Connect this to your secure, short-lived signed URL endpoint. */
+/** Returns a short-lived signed download link for an application's resume. */
 export function getResumeUrl(id: string): Promise<ResumeUrlResponse> {
   return request<ResumeUrlResponse>(
     `/api/dashboard/resumes/${encodeURIComponent(id)}/url`,

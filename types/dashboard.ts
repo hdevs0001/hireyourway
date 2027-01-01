@@ -6,12 +6,11 @@ export interface SessionUser {
   role: Role
 }
 
-/** Edit this list to match your database enum. */
+/** Mirrors CandidateStatusEnum in prisma/schema.prisma. */
 export const CANDIDATE_STATUSES = [
-  'NEW',
-  'IN_REVIEW',
-  'SHORTLISTED',
-  'HIRED',
+  'UNEVALUATED',
+  'INTERVIEWING',
+  'PLACED',
   'REJECTED',
 ] as const
 
@@ -22,6 +21,7 @@ export interface PageParams {
   limit: number
   search: string
   status: CandidateStatus | ''
+  widgetId?: string
 }
 
 export interface Paginated<T> {
@@ -31,14 +31,27 @@ export interface Paginated<T> {
   limit: number
 }
 
+/** One row per application: a person who applied twice appears twice. */
 export interface Candidate {
+  /** Application id. The resume endpoint expects this one. */
   id: string
+  candidateId: string
   name: string
   email: string
   phone: string | null
   status: CandidateStatus
   hasResume: boolean
-  createdAt: string
+  widgetId: string
+  widgetName: string | null
+  jobId: string
+  jobTitle: string
+  appliedAt: string
+}
+
+export interface WidgetFilterOption {
+  id: string
+  widgetName: string | null
+  isActive: boolean
 }
 
 export interface ResumeRecord {

@@ -6,6 +6,8 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { getResumeUrl } from '@/lib/api'
+import { cn } from '@/lib/utils'
+import { PRESSABLE } from './motion'
 
 export function ResumeLink({ id, name }: { id: string; name: string }) {
   const [pending, setPending] = useState(false)
@@ -36,12 +38,15 @@ export function ResumeLink({ id, name }: { id: string; name: string }) {
       onClick={openResume}
       disabled={pending}
       aria-label={`View resume for ${name}`}
-      className="h-11 px-4"
+      className={cn('group/resume h-11 px-4', PRESSABLE)}
     >
       {pending ? (
         <Loader2 className="animate-spin" aria-hidden="true" />
       ) : (
-        <ExternalLink aria-hidden="true" />
+        <ExternalLink
+          aria-hidden="true"
+          className="transition-transform motion-safe:group-hover/resume:-translate-y-0.5 motion-safe:group-hover/resume:translate-x-0.5"
+        />
       )}
       View resume
     </Button>

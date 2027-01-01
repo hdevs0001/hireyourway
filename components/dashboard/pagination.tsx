@@ -1,8 +1,11 @@
 'use client'
 
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useState } from 'react'
+import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import { PRESSABLE } from './motion'
 
 interface PaginationProps {
   page: number
@@ -22,6 +25,12 @@ export function Pagination({
   const totalPages = Math.max(1, Math.ceil(total / limit))
   const from = total === 0 ? 0 : (page - 1) * limit + 1
   const to = Math.min(page * limit, total)
+  // Which button to show the spinner on while the next page loads.
+  const [direction, setDirection] = useState<'previous' | 'next' | null>(null)
+  const go = (next: number, to: 'previous' | 'next') => {
+    setDirection(to)
+    onPageChange(next)
+  }
 
   return (
     <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
@@ -36,10 +45,17 @@ export function Pagination({
           variant="outline"
           size="sm"
           disabled={disabled || page <= 1}
-          onClick={() => onPageChange(page - 1)}
-          className="h-11 px-4"
+          onClick={() => go(page - 1, 'previous')}
+          className={cn('group/page h-11 px-4', PRESSABLE)}
         >
-          <ChevronLeft aria-hidden="true" />
+          {disabled && direction === 'previous' ? (
+            <Loader2 className="animate-spin" aria-hidden="true" />
+          ) : (
+            <ChevronLeft
+              aria-hidden="true"
+              className="transition-transform motion-safe:group-hover/page:-translate-x-0.5"
+            />
+          )}
           Previous
         </Button>
         <span className="px-2 text-sm text-[#6B6880]">
@@ -49,11 +65,18 @@ export function Pagination({
           variant="outline"
           size="sm"
           disabled={disabled || page >= totalPages}
-          onClick={() => onPageChange(page + 1)}
-          className="h-11 px-4"
+          onClick={() => go(page + 1, 'next')}
+          className={cn('group/page h-11 px-4', PRESSABLE)}
         >
           Next
-          <ChevronRight aria-hidden="true" />
+          {disabled && direction === 'next' ? (
+            <Loader2 className="animate-spin" aria-hidden="true" />
+          ) : (
+            <ChevronRight
+              aria-hidden="true"
+              className="transition-transform motion-safe:group-hover/page:translate-x-0.5"
+            />
+          )}
         </Button>
       </nav>
     </div>

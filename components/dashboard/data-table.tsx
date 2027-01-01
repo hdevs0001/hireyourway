@@ -1,3 +1,5 @@
+import { motion } from 'motion/react'
+
 import {
   Table,
   TableBody,
@@ -7,6 +9,12 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
+import { enter } from './motion'
+
+const MotionTableRow = motion.create(TableRow)
+
+/** Short stagger, capped so long pages do not feel slow. */
+const rowEnter = (index: number) => enter(Math.min(index, 8) * 0.03, 6)
 
 export interface Column<T> {
   id: string
@@ -23,6 +31,8 @@ interface DataTableProps<T> {
   /** Makes whole rows clickable. Also give a cell a button for keyboards. */
   onRowClick?: (row: T) => void
   isSelected?: (row: T) => boolean
+  /** Fades rows in as they first appear. */
+  animateRows?: boolean
 }
 
 /** Table from md up, stacked cards below. The first column is the card title. */
@@ -33,7 +43,10 @@ export function DataTable<T>({
   caption,
   onRowClick,
   isSelected,
+  animateRows,
 }: DataTableProps<T>) {
+  const Row: React.ElementType = animateRows ? MotionTableRow : TableRow
+  const Item: React.ElementType = animateRows ? motion.li : 'li'
   const [titleColumn, ...detailColumns] = columns
 
   return (
@@ -57,8 +70,9 @@ export function DataTable<T>({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((row) => (
-              <TableRow
+            {rows.map((row, index) => (
+              <Row
+                {...(animateRows ? rowEnter(index) : {})}
                 key={getRowKey(row)}
                 data-state={isSelected?.(row) ? 'selected' : undefined}
                 onClick={onRowClick && (() => onRowClick(row))}
@@ -72,15 +86,16 @@ export function DataTable<T>({
                     {column.cell(row)}
                   </TableCell>
                 ))}
-              </TableRow>
+              </Row>
             ))}
           </TableBody>
         </Table>
       </div>
 
       <ul className="flex flex-col gap-3 md:hidden">
-        {rows.map((row) => (
-          <li
+        {rows.map((row, index) => (
+          <Item
+            {...(animateRows ? rowEnter(index) : {})}
             key={getRowKey(row)}
             onClick={onRowClick && (() => onRowClick(row))}
             className={cn(
@@ -103,7 +118,7 @@ export function DataTable<T>({
                 </div>
               ))}
             </dl>
-          </li>
+          </Item>
         ))}
       </ul>
     </>
