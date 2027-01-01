@@ -51,6 +51,8 @@ export async function POST(req: NextRequest) {
             jobId,
             resumeUrl: upload.secure_url,
             resumePublicUrl: upload.url,
+            resumePublicId: upload.public_id,
+            resumeFileName: verifiedResume.name.slice(-200),
           },
         });
       });

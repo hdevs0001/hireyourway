@@ -1,19 +1,16 @@
 'use client'
 
 import { Users } from 'lucide-react'
-import { motion } from 'motion/react'
 
-import { useAsyncData } from '@/hooks/use-async-data'
-import { getCandidateFilters, getCandidates } from '@/lib/api'
+import { getCandidates } from '@/lib/api'
 import { formatDate } from '@/lib/format'
 import type { Candidate, PageParams } from '@/types/dashboard'
 import type { Column } from './data-table'
 import { ListView } from './list-view'
-import { enter } from './motion'
 import { PersonCell } from './person-cell'
 import { ResumeLink } from './resume-link'
 import { StatusBadge } from './status-badge'
-import { WidgetFilter, widgetName } from './widget-filter'
+import { useWidgetFilter, widgetName } from './widget-filter'
 
 const COLUMNS: readonly Column<Candidate>[] = [
   {
@@ -79,16 +76,7 @@ const COLUMNS: readonly Column<Candidate>[] = [
 ]
 
 export function CandidatesList() {
-  const filters = useAsyncData(
-    (signal) => getCandidateFilters(signal),
-    'candidate-filters',
-  )
-  const widgets = filters.data?.widgets ?? null
-
-  const nameOfWidget = (id: string) => {
-    const widget = widgets?.find((option) => option.id === id)
-    return widget ? widgetName(widget.widgetName) : 'the selected widget'
-  }
+  const { nameOfWidget, renderFilters, renderSummary } = useWidgetFilter()
 
   function describeNoMatches({ search, status, widgetId }: PageParams) {
     const where = widgetId ? ` in ${nameOfWidget(widgetId)}` : ''
@@ -125,30 +113,8 @@ export function CandidatesList() {
       getRowKey={(row) => row.id}
       fetcher={getCandidates}
       describeNoMatches={describeNoMatches}
-      renderFilters={(query) => (
-        <WidgetFilter
-          widgets={widgets}
-          failed={filters.error !== null}
-          value={query.widgetId}
-          onChange={query.setWidgetId}
-          onRetry={filters.retry}
-        />
-      )}
-      renderSummary={(query) =>
-        query.widgetId && (
-          <motion.p
-            key={query.widgetId}
-            {...enter(0, 4)}
-            role="status"
-            className="mt-3 text-sm text-[#6B6880]"
-          >
-            Showing applications from{' '}
-            <span className="font-semibold break-words text-[#4A3BE6]">
-              {nameOfWidget(query.widgetId)}
-            </span>
-          </motion.p>
-        )
-      }
+      renderFilters={renderFilters}
+      renderSummary={renderSummary}
     />
   )
 }

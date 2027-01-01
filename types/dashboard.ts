@@ -59,6 +59,11 @@ export interface ResumeRecord {
   candidateName: string
   email: string
   status: CandidateStatus
+  widgetName: string | null
+  jobTitle: string
+  /** Null for uploads made before filenames were stored. */
+  fileName: string | null
+  uploadedAt: string
 }
 
 export interface OverviewStat {

@@ -11,6 +11,8 @@ export async function uploadResume(file: File) {
       {
         folder: `hireflow/resume/`,
         resource_type: "raw",
+        // Not publicly readable: viewing needs a signed, expiring link.
+        type: "private",
 
         use_filename: true,
         unique_filename: true,
