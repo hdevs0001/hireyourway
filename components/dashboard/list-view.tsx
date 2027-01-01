@@ -4,6 +4,8 @@ import { SearchX } from 'lucide-react'
 
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import { motion } from 'motion/react'
 import { useListQuery } from '@/hooks/use-list-query'
 import type { LucideIcon } from 'lucide-react'
 import type { PageParams, Paginated } from '@/types/dashboard'
@@ -11,6 +13,7 @@ import { DataTable, type Column } from './data-table'
 import { EmptyState } from './empty-state'
 import { ErrorState } from './error-state'
 import { ListToolbar } from './list-toolbar'
+import { enter } from './motion'
 import { PageHeader } from './page-header'
 import { Pagination } from './pagination'
 import { TableSkeleton } from './table-skeleton'
@@ -26,7 +29,22 @@ interface ListViewProps<T> {
   columns: readonly Column<T>[]
   getRowKey: (row: T) => string
   fetcher: (params: PageParams, signal: AbortSignal) => Promise<Paginated<T>>
+  /** Word after the total in the header badge. */
+  countLabel?: (total: number) => string
+  /** Extra toolbar controls. */
+  renderFilters?: (query: ListQuery<T>) => React.ReactNode
+  /** A line under the toolbar describing the active filters. */
+  renderSummary?: (query: ListQuery<T>) => React.ReactNode
+  /** Replaces the "No matches" text for a filtered, empty result. */
+  describeNoMatches?: (params: PageParams) => {
+    title: string
+    description: string
+  }
+  /** Entrance animations for the header, toolbar, table and rows. */
+  animated?: boolean
 }
+
+export type ListQuery<T> = ReturnType<typeof useListQuery<T>>
 
 export function ListView<T>({
   title,
@@ -39,9 +57,16 @@ export function ListView<T>({
   columns,
   getRowKey,
   fetcher,
+  countLabel = () => 'total',
+  renderFilters,
+  renderSummary,
+  describeNoMatches,
+  animated = false,
 }: ListViewProps<T>) {
   const query = useListQuery(fetcher)
   const { data, error, loading } = query
+  const entrance = (delay: number, y: number) =>
+    animated ? enter(delay, y) : { initial: false as const }
 
   let body: React.ReactNode
   if (error && !data) {
@@ -49,11 +74,15 @@ export function ListView<T>({
   } else if (!data) {
     body = <TableSkeleton />
   } else if (data.items.length === 0) {
-    body = query.hasFilters ? (
+    const { search, status, widgetId } = data.params
+    const filtered = Boolean(search || status || widgetId)
+    body = filtered ? (
       <EmptyState
         icon={SearchX}
-        title="No matches found"
-        description="Try a different search or clear your filters."
+        {...(describeNoMatches?.(data.params) ?? {
+          title: 'No matches found',
+          description: 'Try a different search or clear your filters.',
+        })}
         action={
           <Button variant="outline" onClick={query.clearFilters}>
             Clear filters
@@ -70,7 +99,10 @@ export function ListView<T>({
   } else {
     body = (
       <div
-        className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}
+        className={cn(
+          'transition-opacity duration-200',
+          loading && 'pointer-events-none opacity-60',
+        )}
         aria-busy={loading}
       >
         <DataTable
@@ -78,6 +110,7 @@ export function ListView<T>({
           rows={data.items}
           getRowKey={getRowKey}
           caption={caption}
+          animateRows={animated}
         />
       </div>
     )
@@ -85,15 +118,20 @@ export function ListView<T>({
 
   return (
     <>
-      <PageHeader title={title} description={description}>
-        {data && (
-          <span className="inline-flex h-9 items-center self-start rounded-full bg-[#ECE9FF] px-4 text-sm font-semibold text-[#4A3BE6] sm:self-auto">
-            {data.total} total
-          </span>
-        )}
-      </PageHeader>
+      <motion.div {...entrance(0, 0)}>
+        <PageHeader title={title} description={description}>
+          {data && (
+            <span
+              aria-live="polite"
+              className="inline-flex h-9 items-center self-start rounded-full bg-[#ECE9FF] px-4 text-sm font-semibold text-[#4A3BE6] sm:self-auto"
+            >
+              {data.total} {countLabel(data.total)}
+            </span>
+          )}
+        </PageHeader>
+      </motion.div>
       <Card className="gap-5">
-        <div className="px-6">
+        <motion.div className="px-6" {...entrance(0.05, 8)}>
           <ListToolbar
             searchLabel={searchLabel}
             searchInput={query.searchInput}
@@ -104,9 +142,13 @@ export function ListView<T>({
             onStatusChange={query.setStatus}
             onLimitChange={query.setLimit}
             onClear={query.clearFilters}
+            filters={renderFilters?.(query)}
           />
-        </div>
-        <div className="px-6">{body}</div>
+          {renderSummary?.(query)}
+        </motion.div>
+        <motion.div className="px-6" {...entrance(0.1, 8)}>
+          {body}
+        </motion.div>
         {data && data.total > 0 && (
           <div className="px-6">
             <Pagination

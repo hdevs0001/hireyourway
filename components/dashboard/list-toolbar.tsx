@@ -13,7 +13,9 @@ import {
 } from '@/components/ui/select'
 import { PAGE_SIZE_OPTIONS } from '@/hooks/use-list-query'
 import { statusLabel } from '@/lib/format'
+import { cn } from '@/lib/utils'
 import { CANDIDATE_STATUSES, type CandidateStatus } from '@/types/dashboard'
+import { PRESSABLE } from './motion'
 
 const ALL = 'ALL'
 
@@ -40,6 +42,8 @@ interface ListToolbarProps {
   onStatusChange: (value: CandidateStatus | '') => void
   onLimitChange: (value: number) => void
   onClear: () => void
+  /** Extra filter controls, shown before the status dropdown. */
+  filters?: React.ReactNode
 }
 
 export function ListToolbar({
@@ -52,10 +56,17 @@ export function ListToolbar({
   onStatusChange,
   onLimitChange,
   onClear,
+  filters,
 }: ListToolbarProps) {
   return (
-    <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-      <div className="relative flex-1">
+    <div
+      className={cn(
+        'flex flex-col gap-3 lg:flex-row',
+        // Extra filters carry their own labels and need the full width.
+        filters ? 'lg:flex-col xl:flex-row xl:items-end' : 'lg:items-center',
+      )}
+    >
+      <div className="relative min-w-52 flex-1">
         <Search
           className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-[#6B6880]"
           aria-hidden="true"
@@ -66,10 +77,11 @@ export function ListToolbar({
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder={searchLabel}
           aria-label={searchLabel}
-          className="pl-10"
+          className="h-11 rounded-xl pl-10"
         />
       </div>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-end gap-3">
+        {filters}
         <Select
           items={STATUS_ITEMS}
           value={status === '' ? ALL : status}
@@ -79,7 +91,7 @@ export function ListToolbar({
             )
           }
         >
-          <SelectTrigger aria-label="Filter by status" className="w-44">
+          <SelectTrigger aria-label="Filter by status" className="w-full sm:w-44">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -97,7 +109,7 @@ export function ListToolbar({
             if (value) onLimitChange(Number(value))
           }}
         >
-          <SelectTrigger aria-label="Rows per page" className="w-36">
+          <SelectTrigger aria-label="Rows per page" className="w-full sm:w-36">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -109,8 +121,15 @@ export function ListToolbar({
           </SelectContent>
         </Select>
         {hasFilters && (
-          <Button variant="ghost" onClick={onClear}>
-            <X aria-hidden="true" />
+          <Button
+            variant="ghost"
+            onClick={onClear}
+            className={cn('group/clear h-11 px-3', PRESSABLE)}
+          >
+            <X
+              aria-hidden="true"
+              className="transition-transform duration-200 motion-safe:group-hover/clear:rotate-90"
+            />
             Clear filters
           </Button>
         )}
