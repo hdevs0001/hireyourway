@@ -16,7 +16,7 @@ export default function TestWidget() {
       <h1>
         Testing HireFlow Widget
         <br />
-        8995ac32-7374-489e-a8fa-9b1b4b45b823
+        c038bd34-05b3-41a5-a9ad-908256889823
       </h1>
 
       {/* Safely render the origin only after it is captured */}
@@ -26,7 +26,7 @@ export default function TestWidget() {
 
       <Script
         src="/widget.js"
-        data-widget-id="8995ac32-7374-489e-a8fa-9b1b4b45b823"
+        data-widget-id="c038bd34-05b3-41a5-a9ad-908256889823"
       />
     </div>
   );
