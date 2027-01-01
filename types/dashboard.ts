@@ -72,14 +72,6 @@ export interface OverviewStat {
   trend?: number
 }
 
-export interface RecentCandidate {
-  id: string
-  name: string
-  email: string
-  status: CandidateStatus
-  createdAt: string
-}
-
 export type ActivityType =
   | 'CANDIDATE_ADDED'
   | 'HR_ACCOUNT_CREATED'
@@ -102,9 +94,9 @@ export interface OverviewResponse {
     totalJobs: OverviewStat
     totalCandidates: OverviewStat
     totalResumes: OverviewStat
-    activeHrMembers: OverviewStat
+    /** Sent to the company owner only. */
+    activeHrMembers?: OverviewStat
   }
-  recentCandidates: RecentCandidate[]
   recentActivity: ActivityEvent[]
   statusBreakdown: StatusBreakdownItem[]
 }
