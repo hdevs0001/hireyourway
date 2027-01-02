@@ -1,8 +1,9 @@
 'use client'
 
+import { BrandDots, HireYourWayLoader } from "@/components/ui/hireyourway-loader";
 import { useEffect } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2 } from 'lucide-react'
+
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import type { z } from 'zod'
@@ -11,7 +12,6 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useAsyncData } from '@/hooks/use-async-data'
 import { useSession } from '@/hooks/use-session'
 import { getCompany, updateCompany } from '@/lib/api'
@@ -84,7 +84,7 @@ function CompanyForm({ company, canEdit }: { company: Company; canEdit: boolean 
       {canEdit && (
         <div>
           <Button type="submit" disabled={isSubmitting || !isDirty} className="h-11 px-6">
-            {isSubmitting && <Loader2 className="animate-spin" aria-hidden="true" />}
+            {isSubmitting && <BrandDots />}
             Save changes
           </Button>
         </div>
@@ -119,11 +119,7 @@ export function Settings() {
           {error && !data ? (
             <ErrorState message={error.message} onRetry={retry} />
           ) : !data ? (
-            <div className="flex flex-col gap-5" role="status" aria-busy="true" aria-label="Loading">
-              {Array.from({ length: 3 }, (_, index) => (
-                <Skeleton key={index} className="h-11 rounded-lg bg-[#F3ECE2]" />
-              ))}
-            </div>
+            <HireYourWayLoader message="Loading company settings" />
           ) : (
             <CompanyForm company={data} canEdit={session.role === 'ADMIN'} />
           )}
