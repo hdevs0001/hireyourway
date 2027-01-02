@@ -1,5 +1,6 @@
 "use client";
 
+import { HireYourWayLogo } from "@/components/brand/hireyourway-logo";
 import { HireYourWayLoader } from "@/components/ui/hireyourway-loader";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
@@ -163,18 +164,8 @@ export default function OnboardingForm({ email }: { email: string }) {
     >
       <Background />
       <header className="absolute inset-x-0 top-0 flex items-center justify-between px-6 py-6 sm:px-10 lg:px-16 [@media(max-height:450px)]:py-3">
-        <div aria-label="HireYourWay" className="flex items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="flex size-9 items-center justify-center rounded-xl bg-[#5B4BFF] text-lg font-bold text-white"
-          >
-            h<span className="text-[#FF7A59]">.</span>
-          </span>
-          <span
-            className={`${headingFont.className} text-xl font-bold tracking-[-0.06em]`}
-          >
-            HireYourWay<span className="text-[#5B4BFF]">.</span>
-          </span>
+        <div role="img" aria-label="HireYourWay">
+          <HireYourWayLogo />
         </div>
         <span className="hidden text-xs font-semibold tracking-[0.12em] text-[#6B6880] uppercase sm:block">
           Your hiring journey starts here
