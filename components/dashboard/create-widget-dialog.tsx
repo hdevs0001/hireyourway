@@ -1,7 +1,8 @@
 'use client'
 
+import { BrandDots } from "@/components/ui/hireyourway-loader";
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2 } from 'lucide-react'
+
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import type { z } from 'zod'
@@ -108,7 +109,7 @@ export function CreateWidgetDialog({
               disabled={isSubmitting}
             >
               {isSubmitting && (
-                <Loader2 className="animate-spin" aria-hidden="true" />
+                <BrandDots />
               )}
               Create Widget
             </Button>
