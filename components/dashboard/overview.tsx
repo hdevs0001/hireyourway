@@ -1,9 +1,9 @@
 "use client";
 
+import { HireYourWayLoader } from "@/components/ui/hireyourway-loader";
 import { useEffect, useState } from "react";
 import { Briefcase, FileText, UserCog, Users } from "lucide-react";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { useAsyncData } from "@/hooks/use-async-data";
 import { useSession } from "@/hooks/use-session";
 import { getOverview } from "@/lib/api";
@@ -16,25 +16,7 @@ import { StatCard } from "./stat-card";
 import { StatusBreakdown } from "./status-breakdown";
 
 function OverviewSkeleton() {
-  return (
-    <div
-      className="flex flex-col gap-6"
-      role="status"
-      aria-busy="true"
-      aria-label="Loading overview"
-    >
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
-          <Skeleton key={index} className="h-32 rounded-2xl bg-[#F3ECE2]" />
-        ))}
-      </div>
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Skeleton className="h-80 rounded-2xl bg-[#F3ECE2]" />
-        <Skeleton className="h-80 rounded-2xl bg-[#F3ECE2]" />
-      </div>
-      <span className="sr-only">Loading...</span>
-    </div>
-  );
+  return <HireYourWayLoader message="Loading your overview" className="min-h-[40rem]" />
 }
 
 export function Overview() {
