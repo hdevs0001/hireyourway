@@ -5,7 +5,10 @@ import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { authCookies } from "@/lib/auth-cookies";
 import { authorizeHr } from "@/lib/auth/hr-login";
-import { HR_PROVIDER } from "@/lib/auth/policy";
+import { HR_PROVIDER, OWNER_PROVIDER } from "@/lib/auth/policy";
+import { VerifiedGitHub } from "@/lib/auth/github";
+import { authorizeOwner } from "@/lib/auth/owner-login";
+import { findUsersByEmail } from "@/lib/auth/users";
 import { prisma } from "@/lib/prisma";
 
 export const { handlers, auth, signIn, signOut } = NextAuth(() => {
@@ -19,13 +22,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
 
     adapter: {
       ...adapter,
-      // A signed-in HR user must not be able to attach a Google account to
-      // themselves (Auth.js links to the current session's user).
+      // Auth.js links to the current session's user. Only the account it has
+      // just created may receive a provider: never HR, a password account or
+      // one that already has a provider.
       async linkAccount(account) {
-        const hr = await prisma.user.count({
-          where: { id: account.userId, role: "HR" },
+        const fresh = await prisma.user.count({
+          where: {
+            id: account.userId,
+            role: "ADMIN",
+            passwordHash: null,
+            accounts: { none: {} },
+          },
         });
-        if (hr) throw new Error("HR accounts cannot link OAuth providers");
+        if (!fresh) throw new Error("Refusing to link to an existing account");
         await adapter.linkAccount!(account);
       },
     },
@@ -42,46 +51,69 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
           },
         },
       }),
+      VerifiedGitHub,
+      Credentials({
+        id: OWNER_PROVIDER,
+        name: "Owner login",
+        credentials: { email: {}, password: {}, remember: {} },
+        authorize: (credentials, request) => authorizeOwner(credentials, request),
+      }),
       Credentials({
         id: HR_PROVIDER,
         name: "HR login",
         credentials: { email: {}, password: {} },
-        authorize: (credentials) => authorizeHr(credentials),
+        authorize: (credentials, request) => authorizeHr(credentials, request),
       }),
     ],
 
     cookies: authCookies("dash-auth"),
 
+    // OAuth cancellations and failures come back to our own login page.
+    pages: { signIn: "/login", error: "/login" },
+
     callbacks: {
-      // HR accounts can never sign in with OAuth.
+      // OAuth gate. Password providers do their own checks in authorize().
       async signIn({ account, profile }) {
-        if (!account || account.provider === HR_PROVIDER) return true;
+        if (!account || account.type === "credentials") return true;
 
         const email = profile?.email?.trim().toLowerCase();
-        const hr = await prisma.user.count({
+        if (
+          !email ||
+          (account.provider === "google" && profile?.email_verified !== true)
+        ) {
+          return "/login?error=EmailNotVerified";
+        }
+
+        const linked = await prisma.account.findFirst({
           where: {
-            role: "HR",
-            OR: [
-              ...(email ? [{ email }] : []),
-              {
-                accounts: {
-                  some: {
-                    provider: account.provider,
-                    providerAccountId: account.providerAccountId,
-                  },
-                },
-              },
-            ],
+            provider: account.provider,
+            providerAccountId: account.providerAccountId,
           },
+          select: { user: { select: { role: true, isActive: true } } },
         });
-        return hr === 0 ? true : "/login";
+        const matches = linked ? [linked.user] : await findUsersByEmail(email);
+
+        // HR accounts can never sign in with OAuth, nor can disabled ones.
+        if (matches.some((u) => u.role === "HR" || !u.isActive)) {
+          return "/login?error=AccessDenied";
+        }
+        // Same email, different identity: never link on the address alone.
+        if (!linked && matches.length) {
+          return "/login?error=OAuthAccountNotLinked";
+        }
+        return true;
       },
       jwt({ token, user, account }) {
         // `user` and `account` are only present at sign-in.
         if (user && account) {
           token.userId = user.id;
           token.authProvider = account.provider;
+          // Without "Remember me" a password session lasts one day.
+          if (account.provider === OWNER_PROVIDER && !user.remember) {
+            token.expiresAt = Date.now() + 24 * 60 * 60 * 1000;
+          }
         }
+        if (token.expiresAt && Date.now() > token.expiresAt) return null;
         return token;
       },
       session({ session, token }) {
