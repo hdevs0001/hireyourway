@@ -1,20 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Tabs } from "@base-ui/react/tabs";
 import { toast } from "sonner";
 import { motion, useReducedMotion } from "motion/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
-import { z } from "zod";
+import type { z } from "zod";
 import { ArrowRight, Eye, EyeOff, Code2, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { dashboardSignIn, hrSignIn } from "@/DashAuth/action";
+import {
+  dashboardSignIn,
+  hrSignIn,
+  ownerSignIn,
+  ownerSignUp,
+} from "@/DashAuth/action";
+import {
+  loginSchema,
+  signupSchema,
+  type LoginValues,
+  type SignupValues,
+} from "@/lib/auth/schema";
 import {
   Field,
   FieldError,
@@ -22,53 +34,30 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 
-const loginSchema = z.object({
-  email: z.string().trim().email("Please enter a valid email address."),
-  password: z.string().min(1, "Please enter your password."),
-  remember: z.boolean(),
-});
-const signupSchema = z.object({
-  name: z.string().trim().min(1, "Name is required."),
-  email: z.string().trim().email("Enter a valid email."),
-  password: z.string().min(8, "Use 8+ characters."),
-  company: z.string().trim().min(1, "Company is required."),
-  terms: z.boolean().refine((value) => value, "Please accept the terms."),
-});
-type LoginValues = z.infer<typeof loginSchema>;
-type SignupValues = z.infer<typeof signupSchema>;
-
-// TODO: Connect these handlers to the existing authentication provider.
-async function onLogin(_values: LoginValues) {
-  return "Login is not connected yet.";
-}
-async function onSignup(_values: SignupValues) {
-  return "Account creation is not connected yet.";
-}
-// Starts the Google OAuth flow via the dashboard Auth.js instance.
-// On success the server action redirects the browser (to /dashboard), so the
-// returned message is only used when something goes wrong.
-async function onGoogleLogin(): Promise<string> {
-  try {
-    await dashboardSignIn("/onboarding");
-    return "";
-  } catch {
-    return "Could not start Google sign-in. Please try again.";
-  }
-}
-function onGithubLogin() {
-  return "GitHub login is not connected yet.";
-}
+const SIGN_IN_ERRORS: Record<string, string> = {
+  OAuthAccountNotLinked:
+    "That email already has an account. Log in the way you first signed up.",
+  AccessDenied: "This account cannot use social sign-in.",
+  EmailNotVerified:
+    "We need a verified email. Verify your primary email with the provider and try again, or create an account with email and password.",
+  AccountIssue:
+    "Your account and company records do not match. Please contact support.",
+};
 
 function SocialButtons({ notify }: { notify: (message: string) => void }) {
-  const [googleLoading, setGoogleLoading] = useState(false);
-  async function handleGoogle() {
-    setGoogleLoading(true);
-    const message = await onGoogleLogin();
-    if (message) {
-      notify(message);
-      setGoogleLoading(false);
+  const [loading, setLoading] = useState<"google" | "github" | null>(null);
+
+  // On success the server action sends the browser to the provider.
+  async function start(provider: "google" | "github") {
+    setLoading(provider);
+    try {
+      await dashboardSignIn("/auth/continue", provider);
+    } catch {
+      notify("Could not start sign-in. Please try again.");
+      setLoading(null);
     }
   }
+
   return (
     <>
       <div className="social-buttons">
@@ -76,10 +65,10 @@ function SocialButtons({ notify }: { notify: (message: string) => void }) {
           type="button"
           variant="outline"
           className="social-button"
-          disabled={googleLoading}
-          onClick={handleGoogle}
+          disabled={loading !== null}
+          onClick={() => start("google")}
         >
-          {googleLoading ? (
+          {loading === "google" ? (
             <LoaderCircle className="animate-spin" data-icon="inline-start" />
           ) : (
             <span className="google-icon" aria-hidden="true">
@@ -94,9 +83,14 @@ function SocialButtons({ notify }: { notify: (message: string) => void }) {
           type="button"
           variant="outline"
           className="social-button"
-          onClick={() => notify(onGithubLogin())}
+          disabled={loading !== null}
+          onClick={() => start("github")}
         >
-          <Code2 data-icon="inline-start" />
+          {loading === "github" ? (
+            <LoaderCircle className="animate-spin" data-icon="inline-start" />
+          ) : (
+            <Code2 data-icon="inline-start" />
+          )}
           <span>
             <span className="social-prefix">Continue with </span>GitHub
           </span>
@@ -192,9 +186,9 @@ function HrLoginForm() {
 
   async function onSubmit({ email, password }: HrLoginValues) {
     try {
-      const { ok } = await hrSignIn(email, password);
+      const { ok, message } = await hrSignIn(email, password);
       if (!ok) {
-        toast.error(HR_LOGIN_ERROR);
+        toast.error(message ?? HR_LOGIN_ERROR);
         return;
       }
       setRedirecting(true);
@@ -266,6 +260,7 @@ const loginTabClass =
 
 export function LoginForm() {
   const [notice, setNotice] = useState("");
+  const [redirecting, setRedirecting] = useState(false);
   const {
     register,
     control,
@@ -275,6 +270,38 @@ export function LoginForm() {
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "", remember: false },
   });
+  const busy = isSubmitting || redirecting;
+
+  // Auth.js sends failed or cancelled OAuth back here with ?error=...
+  useEffect(() => {
+    const error = new URLSearchParams(window.location.search).get("error");
+    if (!error) return;
+    // Deferred so the <Toaster> has subscribed.
+    const timer = window.setTimeout(() =>
+      toast.error(
+        SIGN_IN_ERRORS[error] ??
+          "Sign-in was cancelled or failed. Please try again.",
+        { id: "sign-in-error" },
+      ),
+    );
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  async function onSubmit(values: LoginValues) {
+    try {
+      const result = await ownerSignIn(values);
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+      setRedirecting(true);
+      // Full load; the server picks onboarding or dashboard.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/auth/continue");
+    } catch {
+      toast.error("Could not log in. Please try again.");
+    }
+  }
   return (
     <FormShell mode="login">
       <Tabs.Root defaultValue="owner">
@@ -294,12 +321,7 @@ export function LoginForm() {
         </Tabs.Panel>
         <Tabs.Panel value="owner">
       <SocialButtons notify={setNotice} />
-      <form
-        onSubmit={handleSubmit(async (values) =>
-          setNotice(await onLogin(values)),
-        )}
-        noValidate
-      >
+      <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate>
         <FieldGroup className="auth-fields">
           <Field data-invalid={!!errors.email}>
             <FieldLabel htmlFor="login-email">Email address</FieldLabel>
@@ -359,9 +381,9 @@ export function LoginForm() {
           <Button
             className="submit-button"
             type="submit"
-            disabled={isSubmitting}
+            disabled={busy}
           >
-            {isSubmitting ? (
+            {busy ? (
               <>
                 <LoaderCircle
                   className="animate-spin"
@@ -395,7 +417,9 @@ export function LoginForm() {
 }
 
 export function SignupForm() {
+  const router = useRouter();
   const [notice, setNotice] = useState("");
+  const [created, setCreated] = useState(false);
   const {
     register,
     control,
@@ -408,10 +432,27 @@ export function SignupForm() {
       name: "",
       email: "",
       password: "",
-      company: "",
       terms: false,
     },
   });
+  const busy = isSubmitting || created;
+
+  async function onSubmit(values: SignupValues) {
+    try {
+      const result = await ownerSignUp(values);
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+      setCreated(true);
+      toast.success(
+        "Check your email and open the confirmation link to finish creating your account.",
+      );
+      router.push("/login");
+    } catch {
+      toast.error("Could not create your account. Please try again.");
+    }
+  }
   const password = watch("password");
   const strength =
     password.length === 0
@@ -429,12 +470,7 @@ export function SignupForm() {
   return (
     <FormShell mode="signup">
       <SocialButtons notify={setNotice} />
-      <form
-        onSubmit={handleSubmit(async (values) =>
-          setNotice(await onSignup(values)),
-        )}
-        noValidate
-      >
+      <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate>
         <FieldGroup className="auth-fields signup-fields">
           <Field data-invalid={!!errors.name}>
             <FieldLabel htmlFor="signup-name">Full name</FieldLabel>
@@ -451,30 +487,13 @@ export function SignupForm() {
               {errors.name?.message}
             </FieldError>
           </Field>
-          <Field data-invalid={!!errors.company}>
-            <FieldLabel htmlFor="signup-company">Company name</FieldLabel>
-            <Input
-              id="signup-company"
-              autoComplete="organization"
-              placeholder="Your company"
-              className="auth-input"
-              aria-invalid={!!errors.company}
-              aria-describedby={
-                errors.company ? "signup-company-error" : undefined
-              }
-              {...register("company")}
-            />
-            <FieldError id="signup-company-error">
-              {errors.company?.message}
-            </FieldError>
-          </Field>
           <Field data-invalid={!!errors.email}>
-            <FieldLabel htmlFor="signup-email">Work email</FieldLabel>
+            <FieldLabel htmlFor="signup-email">Email Address</FieldLabel>
             <Input
               id="signup-email"
               type="email"
               autoComplete="email"
-              placeholder="you@company.com"
+              placeholder="you@example.com"
               className="auth-input"
               aria-invalid={!!errors.email}
               aria-describedby={errors.email ? "signup-email-error" : undefined}
@@ -553,9 +572,9 @@ export function SignupForm() {
           <Button
             className="submit-button"
             type="submit"
-            disabled={isSubmitting}
+            disabled={busy}
           >
-            {isSubmitting ? (
+            {busy ? (
               <>
                 <LoaderCircle
                   className="animate-spin"
