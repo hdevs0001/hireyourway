@@ -1,5 +1,6 @@
 "use client";
 
+import { HireYourWayLoader } from "@/components/ui/hireyourway-loader";
 import { Suspense, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { signIn, signOut } from "next-auth/react";
@@ -47,7 +48,7 @@ function CandidateAuthContent() {
 
 export default function CandidateAuthPage() {
   return (
-    <Suspense fallback={<p style={{ padding: 24 }}>Loading authentication...</p>}>
+    <Suspense fallback={<HireYourWayLoader variant="page" message="Verifying your account" />}>
       <CandidateAuthContent />
     </Suspense>
   );
