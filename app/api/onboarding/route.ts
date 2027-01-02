@@ -41,6 +41,10 @@ export async function POST(request: Request) {
   if (principal.role !== "ADMIN") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+  // Ownership (Company.ownerUserId) already means onboarding is done.
+  if (principal.companyId) {
+    return NextResponse.json({ alreadyOnboarded: true }, { status: 200 });
+  }
   const email = principal.email.trim().toLowerCase();
 
   // 2. Validate body (email is taken from the session, never from the client)
