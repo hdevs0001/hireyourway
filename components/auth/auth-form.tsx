@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandDots } from "@/components/ui/hireyourway-loader";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,7 +10,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import type { z } from "zod";
-import { ArrowRight, Eye, EyeOff, Code2, LoaderCircle } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Code2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -69,7 +70,7 @@ function SocialButtons({ notify }: { notify: (message: string) => void }) {
           onClick={() => start("google")}
         >
           {loading === "google" ? (
-            <LoaderCircle className="animate-spin" data-icon="inline-start" />
+            <BrandDots data-icon="inline-start" />
           ) : (
             <span className="google-icon" aria-hidden="true">
               G
@@ -87,7 +88,7 @@ function SocialButtons({ notify }: { notify: (message: string) => void }) {
           onClick={() => start("github")}
         >
           {loading === "github" ? (
-            <LoaderCircle className="animate-spin" data-icon="inline-start" />
+            <BrandDots data-icon="inline-start" />
           ) : (
             <Code2 data-icon="inline-start" />
           )}
@@ -238,10 +239,7 @@ function HrLoginForm() {
         <Button className="submit-button" type="submit" disabled={busy}>
           {busy ? (
             <>
-              <LoaderCircle
-                className="animate-spin"
-                data-icon="inline-start"
-              />{" "}
+              <BrandDots data-icon="inline-start" />{" "}
               Logging in...
             </>
           ) : (
@@ -385,10 +383,7 @@ export function LoginForm() {
           >
             {busy ? (
               <>
-                <LoaderCircle
-                  className="animate-spin"
-                  data-icon="inline-start"
-                />{" "}
+                <BrandDots data-icon="inline-start" />{" "}
                 Logging in...
               </>
             ) : (
@@ -576,10 +571,7 @@ export function SignupForm() {
           >
             {busy ? (
               <>
-                <LoaderCircle
-                  className="animate-spin"
-                  data-icon="inline-start"
-                />{" "}
+                <BrandDots data-icon="inline-start" />{" "}
                 Creating account...
               </>
             ) : (
