@@ -2,6 +2,8 @@ import "server-only";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "./password";
+import { RateLimited } from "./owner-login";
+import { clientIp, loginLimits, withinLimits } from "./rate-limit";
 
 const credentialsSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email().max(255)),
@@ -9,9 +11,13 @@ const credentialsSchema = z.object({
 });
 
 /** Returns the user for valid, active HR credentials; otherwise null. */
-export async function authorizeHr(input: unknown) {
+export async function authorizeHr(input: unknown, request: Request) {
   const parsed = credentialsSchema.safeParse(input);
   if (!parsed.success) return null;
+  const ip = clientIp(request.headers);
+  if (!(await withinLimits(loginLimits("hr", parsed.data.email, ip)))) {
+    throw new RateLimited();
+  }
 
   const user = await prisma.user.findUnique({
     where: { email: parsed.data.email },
