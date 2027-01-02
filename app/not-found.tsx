@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { HireYourWayLogo } from "@/components/brand/hireyourway-logo";
 import { GoBackButton } from "./_components/GoBackButton";
 
 export const metadata: Metadata = {
@@ -7,11 +8,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-// Placeholder colour: point --brand at the HireYourWay primary token.
 const button =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-lg px-5 font-semibold transition " +
   "hover:-translate-y-0.5 active:translate-y-0 motion-reduce:transform-none motion-reduce:transition-none " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand,#4338ca)]";
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]";
 
 const motion = `
 @media (prefers-reduced-motion: no-preference) {
@@ -26,14 +26,19 @@ const motion = `
 
 export default function NotFound() {
   return (
-    <main className="grid min-h-dvh place-items-center overflow-hidden bg-slate-50 px-6 py-12 text-slate-900">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-10 overflow-hidden bg-slate-50 px-6 py-12 text-slate-900">
       <style>{motion}</style>
+      <div className="w-full max-w-5xl">
+        <Link href="/" aria-label="HireYourWay home" className="inline-block">
+          <HireYourWayLogo />
+        </Link>
+      </div>
       <div className="grid w-full max-w-5xl items-center gap-12 lg:grid-cols-2">
         {/* 404, where the 0 is an empty job slot and the resume has slipped out */}
         <div
           role="img"
           aria-label="404: a resume drifting out of an empty HireYourWay job listing"
-          className="flex items-center justify-center gap-3 text-8xl font-black text-[var(--brand,#4338ca)] sm:text-9xl"
+          className="flex items-center justify-center gap-3 text-8xl font-black text-[var(--primary)] sm:text-9xl"
         >
           <span className="nf-digit">4</span>
           <div className="relative h-36 w-24 rounded-2xl border-4 border-dashed border-current sm:h-44 sm:w-32">
@@ -42,7 +47,6 @@ export default function NotFound() {
               <div className="mt-3 h-1.5 rounded bg-slate-300" />
               <div className="mt-2 h-1.5 w-3/4 rounded bg-slate-200" />
               <div className="mt-2 h-1.5 w-5/6 rounded bg-slate-200" />
-              <p className="mt-3 text-[9px] font-bold tracking-normal sm:mt-6">HireYourWay</p>
             </div>
           </div>
           <span className="nf-digit">4</span>
@@ -60,7 +64,7 @@ export default function NotFound() {
             Don&apos;t worry, your hiring journey can continue from here.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
-            <Link href="/" className={`${button} bg-[var(--brand,#4338ca)] text-white`}>
+            <Link href="/" className={`${button} bg-[var(--primary)] text-white!`}>
               <span aria-hidden="true">⌂</span> Back to Home
             </Link>
             <Link href="/dashboard" prefetch={false} className={`${button} border border-slate-300 bg-white`}>
