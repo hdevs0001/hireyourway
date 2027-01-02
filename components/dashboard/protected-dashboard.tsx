@@ -1,3 +1,4 @@
+import { HireYourWayLoader } from "@/components/ui/hireyourway-loader";
 import { Suspense } from "react";
 import { requireDashboardPage } from "@/lib/auth/principal";
 import { DashboardShell } from "./dashboard-shell";
@@ -24,7 +25,7 @@ export function ProtectedDashboard(props: {
   children: React.ReactNode;
 }) {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-[#FBF8F3]" />}>
+    <Suspense fallback={<HireYourWayLoader variant="page" message="Loading your dashboard" />}>
       <Gate {...props} />
     </Suspense>
   );
