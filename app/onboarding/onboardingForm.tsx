@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { useRouter } from "next/navigation";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -93,7 +92,6 @@ function Background() {
 }
 
 export default function OnboardingForm({ email }: { email: string }) {
-  const router = useRouter();
   const reduceMotion = useReducedMotion();
   const [step, setStep] = useState<1 | 2>(1);
   const [details, setDetails] = useState({ companyName: "", address: "" });
@@ -115,9 +113,14 @@ export default function OnboardingForm({ email }: { email: string }) {
 
   useEffect(() => {
     if (!success) return;
-    const timeout = window.setTimeout(() => router.push("/dashboard"), 1200);
+    // Full load, so no cached "not onboarded" route is reused.
+    const timeout = window.setTimeout(
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      () => window.location.assign("/dashboard"),
+      1200,
+    );
     return () => window.clearTimeout(timeout);
-  }, [success, router]);
+  }, [success]);
 
   const next = () => {
     if (details.companyName.trim().length >= 2 && !processing) setStep(2);
