@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandDots } from "@/components/ui/hireyourway-loader";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -51,6 +52,7 @@ export function VerifyForm({ token }: { token: string }) {
           onChange={(event) => setPassword(event.target.value)}
         />
         <Button className="submit-button" type="submit" disabled={busy}>
+          {busy && <BrandDots data-icon="inline-start" />}
           {busy ? "Confirming..." : "Confirm account"}
         </Button>
       </form>
