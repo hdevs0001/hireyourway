@@ -1,9 +1,5 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { HireYourWayLoader } from "@/components/ui/hireyourway-loader";
 
 export function PageLoading() {
-  return (
-    <div role="status" aria-label="Loading">
-      <Skeleton className="h-80 rounded-2xl bg-[#F3ECE2]" />
-    </div>
-  );
+  return <HireYourWayLoader message="Loading your dashboard" />;
 }
