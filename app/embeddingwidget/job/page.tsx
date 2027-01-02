@@ -203,6 +203,7 @@
 
 
 
+import { HireYourWayLoader } from "@/components/ui/hireyourway-loader";
 import { Suspense, useEffect, useState } from "react";
 
 import { useRouter, useSearchParams } from "next/navigation";
@@ -225,7 +226,6 @@ import {
 
 import { Button } from "@/components/ui/button";
 
-import { Skeleton } from "@/components/ui/skeleton";
 
 
 
@@ -375,40 +375,7 @@ function JobsContent() {
 
 
       {/* Loading state */}
-
-      {loading && (
-
-        <div className="flex flex-col gap-4">
-
-          {[1, 2, 3].map((i) => (
-
-            <Card key={i} className="rounded-3xl border border-[#E8E1D6] bg-[#FFFFFF] text-[#17142B] shadow-sm">
-
-              <CardHeader>
-
-                <Skeleton className="h-5 w-1/2 rounded-lg bg-[#ECE9FF]" />
-
-              </CardHeader>
-
-
-
-              <CardContent>
-
-                <Skeleton className="mb-2 h-4 w-full rounded-lg bg-[#ECE9FF]" />
-
-                <Skeleton className="h-4 w-2/3 rounded-lg bg-[#ECE9FF]" />
-
-              </CardContent>
-
-            </Card>
-
-          ))}
-
-        </div>
-
-      )}
-
-
+      {loading && <HireYourWayLoader message="Loading open roles" />}
 
       {/* Error state */}
 
@@ -552,41 +519,7 @@ export default function JobsPage() {
 
     <Suspense
 
-      fallback={
-
-        <div className="w-full bg-[#FBF8F3] font-sans">
-          <div className="mx-auto max-w-2xl p-6 sm:p-8">
-          <h1 className="mb-6 text-2xl font-bold tracking-tight text-[#17142B] after:mt-3 after:block after:h-1 after:w-12 after:rounded-full after:bg-[#FF7A59] sm:text-3xl">Open Roles</h1>
-          <div className="flex flex-col gap-4">
-
-
-          {[1, 2, 3].map((i) => (
-
-            <Card key={i} className="rounded-3xl border border-[#E8E1D6] bg-[#FFFFFF] text-[#17142B] shadow-sm">
-
-              <CardHeader>
-
-                <Skeleton className="h-5 w-1/2 rounded-lg bg-[#ECE9FF]" />
-
-              </CardHeader>
-
-
-
-              <CardContent>
-
-                <Skeleton className="mb-2 h-4 w-full rounded-lg bg-[#ECE9FF]" />
-
-                <Skeleton className="h-4 w-2/3 rounded-lg bg-[#ECE9FF]" />
-
-              </CardContent>
-
-            </Card>
-
-          ))}
-          </div>
-          </div>
-        </div>
-      }
+      fallback={<HireYourWayLoader variant="page" message="Loading the job" />}
     >
       <JobsContent />
 
