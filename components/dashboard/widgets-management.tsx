@@ -1,8 +1,9 @@
 'use client'
 
+import { BrandDots } from "@/components/ui/hireyourway-loader";
 import { useRef, useState } from 'react'
 import { Tabs } from '@base-ui/react/tabs'
-import { Loader2, PanelsTopLeft, Plus } from 'lucide-react'
+import { PanelsTopLeft, Plus } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { toast } from 'sonner'
 
@@ -143,7 +144,7 @@ export function WidgetsManagement() {
             />
             <span className="inline-flex size-4">
               {pending && (
-                <Loader2 className="size-4 animate-spin" aria-label="Saving" />
+                <BrandDots label="Saving" />
               )}
             </span>
           </div>
