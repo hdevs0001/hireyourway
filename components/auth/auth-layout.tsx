@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HireYourWayLogo } from "@/components/brand/hireyourway-logo";
 import CurrentYear from "./current-year";
 import { ArrowUpRight, Check, Plus, Sparkles, UsersRound } from "lucide-react";
 import {
@@ -87,20 +88,8 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
     <main className="auth-layout">
       <section className="form-side">
         <header className="site-header">
-          <Link
-            className="brand-logo font-heading"
-            href="/"
-            aria-label="HireYourWay home"
-          >
-            <span className="logo-mark">
-              <span />
-              <span />
-              <span />
-              <span />
-            </span>
-            <span>
-              HireYourWay<span className="logo-dot">.</span>
-            </span>
+          <Link href="/" className="inline-flex" aria-label="HireYourWay home">
+            <HireYourWayLogo />
           </Link>
           <span className="header-tag">HIRING, MADE HUMAN</span>
         </header>
