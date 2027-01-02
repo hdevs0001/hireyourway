@@ -1,28 +1,16 @@
 "use client";
 
+import { HireYourWayLoader } from "@/components/ui/hireyourway-loader";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  LoaderCircle,
-  LockKeyhole,
-  Sparkles,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, LockKeyhole, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 const headingFont = Bricolage_Grotesque({ subsets: ["latin"] });
 const bodyFont = Inter({ subsets: ["latin"] });
-
-const statuses = [
-  "Creating your workspace...",
-  "Saving your company details...",
-  "Almost ready...",
-];
 
 async function submitOnboarding(payload: {
   companyName: string;
@@ -34,7 +22,14 @@ async function submitOnboarding(payload: {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
-  if (!response.ok) throw new Error("Onboarding failed");
+  if (response.status === 401) {
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/login");
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(body?.error ?? "Something went wrong. Please try again.");
+  }
 }
 
 function Background() {
@@ -98,18 +93,8 @@ export default function OnboardingForm({ email }: { email: string }) {
   const [processing, setProcessing] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
-  const [statusIndex, setStatusIndex] = useState(0);
   const submitting = useRef(false);
 
-
-  useEffect(() => {
-    if (!processing) return;
-    const interval = window.setInterval(
-      () => setStatusIndex((index) => (index + 1) % statuses.length),
-      1500,
-    );
-    return () => window.clearInterval(interval);
-  }, [processing]);
 
   useEffect(() => {
     if (!success) return;
@@ -135,7 +120,6 @@ export default function OnboardingForm({ email }: { email: string }) {
       return;
     submitting.current = true;
     setError("");
-    setStatusIndex(0);
     setProcessing(true);
     try {
       await submitOnboarding({
@@ -144,8 +128,12 @@ export default function OnboardingForm({ email }: { email: string }) {
         address: details.address.trim(),
       });
       setSuccess(true);
-    } catch {
-      setError("Something went wrong. Please try again.");
+    } catch (cause) {
+      setError(
+        cause instanceof Error && cause.name === "Error"
+          ? cause.message
+          : "Something went wrong. Please try again.",
+      );
     } finally {
       setProcessing(false);
       submitting.current = false;
@@ -221,6 +209,15 @@ export default function OnboardingForm({ email }: { email: string }) {
                 <p className="text-base leading-relaxed text-[#6B6880]">
                   Your next chapter starts here.
                 </p>
+              </motion.div>
+            ) : processing ? (
+              <motion.div
+                key="processing"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+              >
+                <HireYourWayLoader message="Setting up your company" />
               </motion.div>
             ) : (
               <motion.div
@@ -358,41 +355,9 @@ export default function OnboardingForm({ email }: { email: string }) {
                       }
                       className={primaryClass}
                     >
-                      {processing ? (
-                        <>
-                          <LoaderCircle
-                            data-icon="inline-start"
-                            className="motion-safe:animate-spin"
-                          />
-                          <span aria-live="polite">
-                            {statuses[statusIndex]}
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          {step === 1 ? "Next" : "Onboard"}
-                          <ArrowRight data-icon="inline-end" />
-                        </>
-                      )}
+                      {step === 1 ? "Next" : "Onboard"}
+                      <ArrowRight data-icon="inline-end" />
                     </Button>
-                    {processing && (
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-x-0 -bottom-2 h-1 overflow-hidden rounded-full bg-[#ECE9FF]"
-                      >
-                        <motion.div
-                          className="h-full w-1/3 rounded-full bg-[#5B4BFF]"
-                          animate={
-                            reduceMotion ? { x: 0 } : { x: ["-100%", "300%"] }
-                          }
-                          transition={{
-                            duration: 1.5,
-                            repeat: Infinity,
-                            ease: "easeInOut",
-                          }}
-                        />
-                      </div>
-                    )}
                   </div>
                 </div>
                 <p
