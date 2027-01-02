@@ -1,6 +1,8 @@
 // Pure authorization rules: no I/O, so they are easy to audit.
 export const HR_PROVIDER = "hr-credentials";
-export const OWNER_PROVIDER = "google";
+export const OWNER_PROVIDER = "owner-credentials";
+/** Every way a company owner may sign in. */
+const OWNER_PROVIDERS = [OWNER_PROVIDER, "google", "github"];
 
 export interface UserRecord {
   id: string;
@@ -48,7 +50,15 @@ export function toPrincipal(
     return { ...base, role: "HR", companyId: user.companyId };
   }
 
-  if (provider !== OWNER_PROVIDER) return null;
-  // Owner rights come from Company.ownerUserId, not from membership.
+  if (!provider || !OWNER_PROVIDERS.includes(provider)) return null;
+  // Owner rights come from Company.ownerUserId, not from membership. A member
+  // who owns nothing is inconsistent data: refuse rather than guess.
+  if (!user.ownedCompany && user.companyId) return null;
   return { ...base, role: "ADMIN", companyId: user.ownedCompany?.id ?? null };
+}
+
+/** The one rule for where a signed-in dashboard user belongs. */
+export function homeFor(principal: DashboardPrincipal) {
+  if (principal.role === "HR") return "/hr/dashboard";
+  return principal.companyId ? "/dashboard" : "/onboarding";
 }
