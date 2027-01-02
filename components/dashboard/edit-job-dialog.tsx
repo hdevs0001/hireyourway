@@ -1,8 +1,9 @@
 'use client'
 
+import { BrandDots } from "@/components/ui/hireyourway-loader";
 import { useEffect } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2 } from 'lucide-react'
+
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
@@ -121,7 +122,7 @@ export function EditJobDialog({
             className={`h-11 ${PRESSABLE}`}
           >
             {isSubmitting && (
-              <Loader2 className="animate-spin" aria-hidden="true" />
+              <BrandDots />
             )}
             Save changes
           </Button>
