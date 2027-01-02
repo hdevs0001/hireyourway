@@ -1,7 +1,8 @@
 'use client'
 
+import { BrandDots } from "@/components/ui/hireyourway-loader";
 import { useState } from 'react'
-import { ExternalLink, Loader2 } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -41,7 +42,7 @@ export function ResumeLink({ id, name }: { id: string; name: string }) {
       className={cn('group/resume h-11 px-4', PRESSABLE)}
     >
       {pending ? (
-        <Loader2 className="animate-spin" aria-hidden="true" />
+        <BrandDots />
       ) : (
         <ExternalLink
           aria-hidden="true"
