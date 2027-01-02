@@ -1,3 +1,4 @@
+import { HireYourWayLogo } from "@/components/brand/hireyourway-logo";
 import { cn } from "@/lib/utils";
 
 // CSS-only and free of hooks, so it works in server components and Suspense
@@ -39,12 +40,7 @@ export function HireYourWayLoader({
       role="status"
       aria-live="polite"
     >
-      <span className="hyw-mark" aria-hidden="true">
-        <span>
-          h<b>.</b>
-        </span>
-      </span>
-      <span className="hyw-name font-heading">HireYourWay</span>
+      <HireYourWayLogo className="hyw-logo" />
       {/* The hiring journey: three connected stages, not a percentage. */}
       <span className="hyw-journey" aria-hidden="true">
         <i />
