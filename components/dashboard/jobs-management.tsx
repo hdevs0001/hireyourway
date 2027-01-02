@@ -1,8 +1,9 @@
 'use client'
 
+import { BrandDots } from "@/components/ui/hireyourway-loader";
 import { useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Briefcase, Loader2, Pencil, Plus } from 'lucide-react'
+import { Briefcase, Pencil, Plus } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -120,10 +121,7 @@ export function JobsManagement() {
               )}
             >
               {pending ? (
-                <Loader2
-                  className="size-4 animate-spin"
-                  aria-label="Saving"
-                />
+                <BrandDots label="Saving" />
               ) : row.isActive ? (
                 'Active'
               ) : (
@@ -271,7 +269,7 @@ function CreateJobForm({ onCreated }: { onCreated: (job: JobRecord) => void }) {
               className={cn('h-11 self-start px-5', PRESSABLE)}
             >
               {isSubmitting ? (
-                <Loader2 className="animate-spin" aria-hidden="true" />
+                <BrandDots />
               ) : (
                 <Plus aria-hidden="true" />
               )}
