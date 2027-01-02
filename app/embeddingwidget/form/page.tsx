@@ -339,6 +339,7 @@
 // }
 "use client";
 
+import { BrandDots, HireYourWayLoader } from "@/components/ui/hireyourway-loader";
 import { Suspense, useState } from "react";
 
 import { useSearchParams } from "next/navigation";
@@ -362,7 +363,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { EMBED_SUBMITTED } from "@/lib/embed/events";
 
-import { Loader2, FileText, CheckCircle2, Upload } from "lucide-react";
+import { FileText, CheckCircle2, Upload } from "lucide-react";
 
 // Only NEXT_PUBLIC_* variables are available in the browser.
 
@@ -375,11 +376,7 @@ const HIREYOURWAY_ORIGIN = (
 export default function EmbeddedFormPage() {
   return (
     <Suspense
-      fallback={
-        <div className="flex w-full items-center justify-center bg-[#FBF8F3] p-6 sm:p-8">
-          <Loader2 className="h-6 w-6 animate-spin text-[#5B4BFF]" />
-        </div>
-      }
+      fallback={<HireYourWayLoader variant="page" message="Preparing your application" />}
     >
       <EmbeddedForm />
     </Suspense>
@@ -714,7 +711,7 @@ function EmbeddedForm() {
               >
                 {submitting ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <BrandDots className="mr-2" />
                     Submitting Application...
                   </>
                 ) : (
