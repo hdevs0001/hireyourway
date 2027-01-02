@@ -1,6 +1,7 @@
 'use client'
 
-import { Loader2, Search, X } from 'lucide-react'
+import { BrandDots } from "@/components/ui/hireyourway-loader";
+import { Search, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 
 import { Button } from '@/components/ui/button'
@@ -88,11 +89,7 @@ export function ListToolbar({
         />
         <div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1">
           {searching && (
-            <Loader2
-              role="status"
-              aria-label="Updating results"
-              className="size-4 animate-spin text-[#5B4BFF]"
-            />
+            <BrandDots label="Updating results" />
           )}
           <AnimatePresence>
             {searchInput && (
