@@ -51,3 +51,4 @@ next-env.d.ts
 /public/index.global.js
 /hireyourway-overview-settings.patch
 /hireyourway-auth-flow.patch 
+/hireyourway-loader.patch
