@@ -286,3 +286,22 @@ h1,h2,h3,h4 { font-family:var(--font-heading),sans-serif; letter-spacing:-.04em;
 @media (max-width:360px) { .social-prefix { display:none; } }
 @media (max-height:580px) { .site-header { padding-top:.5rem; padding-bottom:.5rem; }.form-footer { padding-top:.5rem; padding-bottom:.5rem; }.form-intro { margin-bottom:.5rem; }.form-intro h1 { margin:.25rem 0; }.auth-separator { margin:.5rem 0; }.auth-fields { gap:.5rem; }.switch-copy, .notice { margin-top:.5rem; }.auth-layout:has([data-invalid=true]) .site-header, .auth-layout:has([data-invalid=true]) .form-footer, .auth-layout:has([data-invalid=true]) .form-kicker, .auth-layout:has([data-invalid=true]) .form-intro p { display:none; } }
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; } }
+
+/* HireYourWay loader */
+.hyw-loader { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.75rem; padding:2rem 1rem; text-align:center; }
+.hyw-loader-page { min-height:100dvh; width:100%; background:#FBF8F3; }
+.hyw-loader-section { min-height:20rem; }
+.hyw-mark { display:grid; width:3.5rem; height:3.5rem; place-items:center; border-radius:1.1rem; background:#5B4BFF; color:#fff; font-size:1.75rem; font-weight:700; animation:hyw-breathe 1.8s ease-in-out infinite; }
+.hyw-mark b { color:#FF7A59; }
+.hyw-name { color:#17142B; font-size:1.25rem; font-weight:700; letter-spacing:-.04em; }
+.hyw-journey { position:relative; display:flex; width:6rem; justify-content:space-between; }
+.hyw-journey::before { content:""; position:absolute; inset:50% 0 auto; height:2px; margin-top:-1px; background:#E8E1D6; }
+.hyw-journey i { position:relative; width:.6rem; height:.6rem; border-radius:50%; background:#5B4BFF; animation:hyw-step 1.5s ease-in-out infinite; }
+.hyw-message { color:#57546B; font-size:.875rem; }
+.hyw-dots { display:inline-flex; width:1rem; height:1rem; flex:none; align-items:center; justify-content:space-between; }
+.hyw-dots i { width:.25rem; height:.25rem; border-radius:50%; background:currentColor; animation:hyw-step 1.2s ease-in-out infinite; }
+.hyw-journey i:nth-child(2), .hyw-dots i:nth-child(2) { animation-delay:.2s; }
+.hyw-journey i:nth-child(3), .hyw-dots i:nth-child(3) { animation-delay:.4s; }
+@keyframes hyw-breathe { 50% { transform:scale(1.07); opacity:.85; } }
+@keyframes hyw-step { 0%,70%,100% { transform:scale(.75); opacity:.4; } 35% { transform:scale(1.15); opacity:1; } }
+@media (prefers-reduced-motion:reduce) { .hyw-mark, .hyw-journey i, .hyw-dots i { animation:none !important; } }
