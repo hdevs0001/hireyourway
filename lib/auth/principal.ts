@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { auth } from "@/DashAuth/auth";
 import { prisma } from "@/lib/prisma";
-import { toPrincipal, type DashboardPrincipal } from "./policy";
+import { homeFor, toPrincipal, type DashboardPrincipal } from "./policy";
 
 export type { DashboardPrincipal };
 export type CompanyPrincipal = DashboardPrincipal & { companyId: string };
@@ -47,6 +47,15 @@ export async function getDashboardPrincipal(): Promise<DashboardPrincipal | null
   return toPrincipal(user, session.authProvider);
 }
 
+/** Where to send whoever is making this request, based on the database. */
+export async function getAuthDestination() {
+  const principal = await getDashboardPrincipal();
+  if (principal) return homeFor(principal);
+  // A session we refuse to honour gets an explanation, not a silent bounce.
+  const session = await auth();
+  return session?.user?.id ? "/login?error=AccountIssue" : "/login";
+}
+
 export async function requireAuthenticatedUser() {
   const principal = await getDashboardPrincipal();
   if (!principal) throw new AuthError(401);
@@ -73,9 +82,7 @@ export async function requireDashboardPage(
 ): Promise<CompanyPrincipal> {
   const principal = await getDashboardPrincipal();
   if (!principal) redirect("/login");
-  if (principal.role !== area) {
-    redirect(principal.role === "HR" ? "/hr/dashboard" : "/dashboard");
-  }
+  if (principal.role !== area) redirect(homeFor(principal));
   if (!principal.companyId) redirect("/onboarding");
   return { ...principal, companyId: principal.companyId };
 }
