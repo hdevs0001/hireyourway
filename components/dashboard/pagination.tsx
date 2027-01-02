@@ -1,7 +1,8 @@
 'use client'
 
+import { BrandDots } from "@/components/ui/hireyourway-loader";
 import { useState } from 'react'
-import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -49,7 +50,7 @@ export function Pagination({
           className={cn('group/page h-11 px-4', PRESSABLE)}
         >
           {disabled && direction === 'previous' ? (
-            <Loader2 className="animate-spin" aria-hidden="true" />
+            <BrandDots />
           ) : (
             <ChevronLeft
               aria-hidden="true"
@@ -70,7 +71,7 @@ export function Pagination({
         >
           Next
           {disabled && direction === 'next' ? (
-            <Loader2 className="animate-spin" aria-hidden="true" />
+            <BrandDots />
           ) : (
             <ChevronRight
               aria-hidden="true"
