@@ -1,7 +1,8 @@
 'use client'
 
+import { BrandDots } from "@/components/ui/hireyourway-loader";
 import { useRef, useState } from 'react'
-import { Loader2, Pencil, Plus, X } from 'lucide-react'
+import { Pencil, Plus, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 
 import { Button } from '@/components/ui/button'
@@ -96,7 +97,7 @@ function WidgetName({ widget, saving, onUpdate }: Props) {
             />
             <div className="flex gap-2">
               <Button type="submit" disabled={saving} className="h-11 cursor-pointer px-5">
-                {saving && <Loader2 className="animate-spin" aria-hidden="true" />}
+                {saving && <BrandDots />}
                 Save
               </Button>
               <Button
@@ -187,7 +188,7 @@ function AllowedDomains({ widget, saving, onUpdate }: Props) {
         />
         <Button type="submit" disabled={saving} className="h-11 cursor-pointer px-5">
           {saving ? (
-            <Loader2 className="animate-spin" aria-hidden="true" />
+            <BrandDots />
           ) : (
             <Plus aria-hidden="true" />
           )}
