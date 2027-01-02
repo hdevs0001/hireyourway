@@ -1,3 +1,4 @@
+import { HireYourWayLoader } from "@/components/ui/hireyourway-loader";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthLayout } from "@/components/auth/auth-layout";
@@ -21,7 +22,7 @@ export default function VerifyEmailPage({
 }: PageProps<"/verify-email">) {
   return (
     <AuthLayout>
-      <Suspense fallback={<p>Loading...</p>}>
+      <Suspense fallback={<HireYourWayLoader message="Verifying your account" />}>
         <Content searchParams={searchParams} />
       </Suspense>
     </AuthLayout>
