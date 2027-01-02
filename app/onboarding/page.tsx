@@ -1,4 +1,5 @@
 // app/onboarding/page.tsx  (server component)
+import { HireYourWayLoader } from "@/components/ui/hireyourway-loader";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { homeFor } from "@/lib/auth/policy";
@@ -21,7 +22,7 @@ async function OnboardingContent() {
 
 export default function OnboardingPage() {
   return (
-    <Suspense fallback={<p>Loading...</p>}>
+    <Suspense fallback={<HireYourWayLoader variant="page" message="Verifying your account" />}>
       <OnboardingContent />
     </Suspense>
   );
