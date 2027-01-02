@@ -1,8 +1,9 @@
 'use client'
 
+import { BrandDots } from "@/components/ui/hireyourway-loader";
 import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
@@ -133,7 +134,7 @@ export function AddHrDialog({
           </div>
           <Button type="submit" disabled={isSubmitting} className="h-11">
             {isSubmitting && (
-              <Loader2 className="animate-spin" aria-hidden="true" />
+              <BrandDots />
             )}
             Create account
           </Button>
