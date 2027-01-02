@@ -366,6 +366,7 @@
 // }
 "use client";
 
+import { BrandDots, HireYourWayLoader } from "@/components/ui/hireyourway-loader";
 import { Suspense, useEffect, useRef, useState } from "react";
 
 import { useRouter, useSearchParams } from "next/navigation";
@@ -379,7 +380,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 
-import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { CheckCircle2, AlertCircle } from "lucide-react";
 
 type AuthStatus = "idle" | "waiting" | "success";
 
@@ -701,7 +702,7 @@ function EmbeddedAuthContent() {
           ) : authStatus === "waiting" ? (
             <>
               <CardHeader className="items-center text-center">
-                <Loader2 className="h-8 w-8 animate-spin text-[#5B4BFF]" />
+                <HireYourWayLoader message="One moment" className="min-h-0 py-0" />
 
                 <h1 className="mt-3 text-2xl font-bold tracking-tight text-[#17142B] after:mx-auto after:mt-3 after:block after:h-1 after:w-12 after:rounded-full after:bg-[#FF7A59] sm:text-3xl">
                   One moment please…
@@ -736,7 +737,7 @@ function EmbeddedAuthContent() {
                 >
                   {!sessionId ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <BrandDots className="mr-2" />
                       Preparing session...
                     </>
                   ) : (
@@ -756,18 +757,7 @@ function EmbeddedAuthContent() {
 export default function EmbeddedAuthPage() {
   return (
     <Suspense
-      fallback={
-        <div className="w-full bg-[#FBF8F3] p-6 font-sans sm:p-8">
-          <div className="mx-auto max-w-2xl">
-            <Card className="rounded-3xl border border-[#E8E1D6] bg-[#FFFFFF] text-[#17142B] shadow-sm">
-              <CardContent className="flex items-center justify-center gap-2 p-8 text-[#6B6880]">
-                <Loader2 className="h-6 w-6 animate-spin text-[#5B4BFF]" />
-                <span>Loading authentication...</span>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      }
+      fallback={<HireYourWayLoader variant="page" message="Verifying your account" />}
     >
       <EmbeddedAuthContent />
     </Suspense>
