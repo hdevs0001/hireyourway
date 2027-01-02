@@ -1,7 +1,8 @@
 'use client'
 
+import { BrandDots } from "@/components/ui/hireyourway-loader";
 import Link from 'next/link'
-import { Loader2, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 
 import { Button } from '@/components/ui/button'
@@ -67,7 +68,7 @@ export function WidgetSelect({
         >
           {loading ? (
             <span className="flex items-center gap-2 text-[#6B6880]">
-              <Loader2 className="animate-spin" aria-hidden="true" />
+              <BrandDots />
               Loading widgets…
             </span>
           ) : (
